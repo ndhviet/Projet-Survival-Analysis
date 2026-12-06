@@ -1,0 +1,33 @@
+---
+title: "Welcome to Projet Survival and Longitudinal Data Analysis"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-05"
+date-format: "DD/MM/YYYY"
+---
+
+
+# Liste des parties
+
+-   [Partie 1 : Exploration visuelle du réseau Vélib](chapters/Part1.qmd)
+-   [Partie 2 : Qualité et préparation des données](chapters/Part2.qmd)
+-   [Partie 3 : Modèles supervisés](chapters/Part3.qmd)
+-   [Partie 4 : Comparaison des modèles](chapters/Part4.qmd)
+-   [Partie 5 : Conclusion](chapters/Part5.qmd)
+
+
+::: callout-note
+## Consulter le rapport complet
+
+Vous pouvez consulter le rapport détaillé du projet (format PDF) en cliquant sur le lien ci-dessous :
+
+<a href="rapport/Rapport.pdf" target="_blank" style="font-weight: bold; text-decoration: underline;">  Ouvrir le rapport PDF </a>
+:::
+
+::: callout-note
+## Consulter le dashboard
+<a href="rapport/dashboard_velib.html" target="_blank">
+  <img src="rapport/darshboard_velib.png"
+       alt="Dashboard du projet"
+       style="max-width:100%; height:auto; border-radius:8px;">
+</a>
+:::

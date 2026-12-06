@@ -1,0 +1,66 @@
+project:
+  type: website
+  output-dir: docs  # pour Github pages
+  execute-dir: project
+  
+  
+website:
+  title: "Projet Survival Data Analysis"
+  favicon: assets/favicon-survival.svg   
+  page-navigation: true         
+  back-to-top-navigation: true
+  navbar:
+    logo: assets/favicon-survival.svg              
+    logo-alt: "Survival Analysis Logo"
+
+ 
+    
+    left:
+      - href: index.qmd
+        text: Accueil
+      - href: chapters/Part1.qmd
+        text: "Exploration"
+      - href: chapters/Part2.qmd
+        text: "Qualité et Préparation "
+      - href: chapters/Part3.qmd
+        text: "Modèles supervisés"
+      - href: chapters/Part4.qmd
+        text: "Comparaison des modèles"
+      - href: chapters/Part5.qmd
+        text: "Conclusion"
+
+    right:
+      - icon: github
+        href: https://github.com/ndhviet/Projet-Survival-Analysis
+        target: _blank
+        
+      - text: "Viet's Portfolio"
+        href: https://ndhviet.github.io/
+        aria-label: "Portfolio"
+        target: _blank
+        
+      - icon: linkedin           
+        href: https://www.linkedin.com/in/hoang-viet1810/?isSelfProfile=false
+        aria-label: "LinkedIn"
+        target: _blank 
+      
+      
+
+format:
+  html:
+    theme: flatly
+    css: assets/custom.css
+    include-before-body: [assets/loading.html]
+    include-after-body: [assets/footer.html]
+    toc: true
+    toc-location: right
+    toc-title: "On this page"
+    smooth-scroll: true
+    code-fold: true
+    code-copy: true
+    code-overflow: wrap
+    fontsize: 1.05em
+    grid:
+      body-width: 900px
+      sidebar-width: 250px
+    embed-resources: false

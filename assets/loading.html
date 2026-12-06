@@ -1,0 +1,321 @@
+
+<style>
+  /* ==========================================
+     LOADING SCREEN - CLINICAL NAVY
+     ========================================== */
+
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    transition: opacity .8s ease, visibility .6s ease;
+  }
+
+  .loading-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* ==========================================
+     ANIMATED RINGS
+     ========================================== */
+
+  .ls-ring {
+    width: clamp(120px, 24vw, 170px);
+    height: clamp(120px, 24vw, 170px);
+    border-radius: 50%;
+    position: relative;
+    margin-bottom: 32px;
+  }
+
+  .ls-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 5px solid transparent;
+    border-top-color: #2563EB;
+    border-right-color: #93C5FD;
+    animation: lsSpin 1.1s linear infinite;
+  }
+
+  .ls-ring::after {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-bottom-color: #1E3A5F;
+    border-left-color: #0D9488;
+    animation: lsSpin .75s linear infinite reverse;
+  }
+
+  @keyframes lsSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ==========================================
+     MEDICAL HEART ICON
+     ========================================== */
+
+  .ls-ring-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 46%;
+    height: 46%;
+  }
+
+  .ls-ring-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ==========================================
+     AUTHOR NAME
+     ========================================== */
+
+  .ls-made {
+    font-size: clamp(18px, 4.4vw, 34px);
+    font-weight: 800;
+    letter-spacing: .05em;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488,
+      #1E3A5F
+    );
+
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    animation:
+      lsFadeIn .8s ease .1s both,
+      lsTextFlow 3s linear infinite;
+
+    margin-bottom: 10px;
+    text-align: center;
+    padding: 0 14px;
+    max-width: 94vw;
+  }
+
+  @keyframes lsTextFlow {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    100% {
+      background-position: 300% 50%;
+    }
+  }
+
+  /* ==========================================
+     PROJECT TITLE
+     ========================================== */
+
+  .ls-proj {
+    font-size: clamp(12px, 2.8vw, 17px);
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #334155;
+    margin-bottom: 28px;
+    animation: lsFadeIn .8s ease .25s both;
+    text-align: center;
+    padding: 0 14px;
+  }
+
+  @keyframes lsFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ==========================================
+     PROGRESS BAR
+     ========================================== */
+
+  .ls-bar-wrap {
+    width: clamp(180px, 40vw, 260px);
+    height: 3px;
+    background: #E2E8F0;
+    border-radius: 2px;
+    overflow: hidden;
+    animation: lsFadeIn .8s ease .35s both;
+  }
+
+  .ls-bar {
+    height: 100%;
+    width: 0%;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488
+    );
+
+    border-radius: 2px;
+    transition: width .12s linear;
+  }
+
+  /* Hide intro on subsequent pages */
+
+  html.ls-seen .loading-screen {
+    display: none !important;
+  }
+
+  /* Accessibility */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ls-ring::before,
+    .ls-ring::after,
+    .ls-made,
+    .ls-proj,
+    .ls-bar-wrap {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    var isReload = nav && nav.type === 'reload';
+
+    if (
+      sessionStorage.getItem('survivalIntroSeen') &&
+      !isReload
+    ) {
+      document.documentElement.classList.add('ls-seen');
+    } else {
+      sessionStorage.setItem('survivalIntroSeen', '1');
+    }
+  } catch (e) {}
+</script>
+
+<div class="loading-screen" id="loadingScreen">
+
+  <div class="ls-ring">
+
+    <div class="ls-ring-icon">
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#1E3A5F"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        role="img"
+        aria-label="Survival Analysis Logo"
+      >
+
+        <!-- Heart outline -->
+
+        <path d="
+          M20.84 4.61
+          a5.5 5.5 0 0 0 -7.78 0
+          L12 5.67
+          l-1.06 -1.06
+          a5.5 5.5 0 0 0 -7.78 7.78
+          l1.06 1.06
+          L12 21.23
+          l7.78 -7.78
+          1.06 -1.06
+          a5.5 5.5 0 0 0 0 -7.78
+          Z
+        "/>
+
+        <!-- ECG heartbeat -->
+
+        <path
+          d="M3 12 H7 L9 8 L12 16 L15 10 L17 12 H21"
+          stroke="#2563EB"
+        />
+
+      </svg>
+
+    </div>
+
+  </div>
+
+  <div class="ls-made">
+    NGUYEN DUC HOANG VIET
+  </div>
+
+  <div class="ls-proj">
+    Projet Survival Analysis
+  </div>
+
+  <div class="ls-bar-wrap">
+    <div class="ls-bar" id="loadingBar"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+
+  var bar = document.getElementById('loadingBar');
+  var screen = document.getElementById('loadingScreen');
+
+  if (!bar || !screen) return;
+
+  if (document.documentElement.classList.contains('ls-seen')) {
+    return;
+  }
+
+  var progress = 0;
+
+  var interval = setInterval(function () {
+
+    progress += Math.random() * 18;
+    progress = Math.min(progress, 90);
+
+    bar.style.width = progress + '%';
+
+  }, 90);
+
+  function finishLoading() {
+
+    clearInterval(interval);
+
+    bar.style.width = '100%';
+
+    setTimeout(function () {
+      screen.classList.add('fade-out');
+    }, 900);
+
+  }
+
+  if (document.readyState === 'complete') {
+    finishLoading();
+  } else {
+    window.addEventListener('load', finishLoading, {
+      once: true
+    });
+  }
+
+})();
+</script>
