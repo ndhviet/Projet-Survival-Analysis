@@ -1,0 +1,129 @@
+---
+title: "lab1"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-08"
+output: html_document
+---
+
+# Survival and Longitudinal Data Analysis
+
+## Fitting a parametric distribution: Cabinet duration data
+
+```{r}
+library(readr)
+
+coalition2 <- read_csv("~/Documents/github/Projet-Survival-Analysis/chapters/TD_labs/coalition2.csv")
+head(coalition2)
+```
+
+
+### 1. Theoretical formula
+
+The empirical cumulative distribution function (ECDF) is defined as:
+
+$$
+\widehat{F}_n(t) = \frac{1}{n}\sum_{i=1}^{n}\mathbf{1}_{\{T_i \leq t\}}
+$$
+
+where:
+
+-   $n$: the number of observations in the dataset.
+-   $T_i$: the duration (`duration`) of the $i$-th coalition.
+-   $t$: the time point under consideration.
+-   $\widehat{F}_n(t)$: the proportion of observations whose duration is less than or equal to $t$.
+-   $\mathbf{1}_{\{T_i \leq t\}}$: the indicator function, which equals 1 if $T_i \leq t$ and 0 otherwise.
+
+Thus, the empirical cumulative distribution function provides an estimate of the probability that a coalition's duration is less than or equal to a given threshold $t$.
+
+
+```{r}
+# Compute the empirical cumulative distribution function
+F_n <- ecdf(coalition2$duration)
+```
+
+```{r}
+plot(F_n,
+     main = "Empirical CDF of coalition duration",
+     xlab = "Duration",
+     ylab = "Empirical cumulative probability",
+     col = "blue",
+     lwd = 2,
+     verticals = TRUE,
+     do.points = FALSE)
+```
+
+```{r}
+library(ggplot2)
+
+ggplot(coalition2, aes(x = duration)) +
+  stat_ecdf(geom = "step", color = "blue", linewidth = 1) +
+  labs(
+    title = "Empirical CDF of coalition duration",
+    x = "Duration",
+    y = "Empirical CDF"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+duration <- coalition2$duration
+n <- length(duration)
+
+summary(duration)
+```
+
+
+### 2. Compute maximum likelihood estimator for the variable duration in the follows distributions:
+
+#### Exponential family
+
+```{r}
+# Method 1
+# Negative log-likelihood
+nll_exp <- function(par) {
+  lambda <- par[1]
+
+  - (n * log(lambda) - lambda * sum(duration))
+}
+
+# Optimization
+mle_exp <- optim(
+  par = c(lambda = 1),
+  fn = nll_exp,
+  method = "L-BFGS-B",
+  lower = 1e-8
+)
+
+mle_exp$par
+```
+
+```{r}
+# Method 2
+library(MASS)
+fit_exp <- fitdistr(duration, "exponential")
+fit_exp
+```
+
+```{r}
+# Method 3
+1 / mean(duration)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

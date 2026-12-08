@@ -5,29 +5,40 @@ date: "2026-12-05"
 date-format: "DD/MM/YYYY"
 ---
 
+# Project Structure
 
-# Liste des parties
+- [Part 1: Exploratory Data Analysis](chapters/Part1.qmd)
+- [Part 2: Data Quality and Preparation](chapters/Part2.qmd)
+- [Part 3: Statistical Modelling](chapters/Part3.qmd)
+- [Part 4: Model Comparison](chapters/Part4.qmd)
+- [Part 5: Conclusion](chapters/Part5.qmd)
 
--   [Partie 1 : Exploration visuelle du réseau Vélib](chapters/Part1.qmd)
--   [Partie 2 : Qualité et préparation des données](chapters/Part2.qmd)
--   [Partie 3 : Modèles supervisés](chapters/Part3.qmd)
--   [Partie 4 : Comparaison des modèles](chapters/Part4.qmd)
--   [Partie 5 : Conclusion](chapters/Part5.qmd)
+# Practical Labs
 
+This section contains practical exercises and applications
+of survival and longitudinal data analysis methods using R.
+
+- [Lab 1: Parametric Modelling of Cabinet Duration](labs/lab1.qmd)
+- [Lab 1](chapters/TD_labs/Lap1.qmd)
+- [Lab 3](labs/lab3.qmd)
 
 ::: callout-note
-## Consulter le rapport complet
+## Full Project Report
 
-Vous pouvez consulter le rapport détaillé du projet (format PDF) en cliquant sur le lien ci-dessous :
+The complete project report is available in PDF format and can be accessed using the link below:
 
-<a href="rapport/Rapport.pdf" target="_blank" style="font-weight: bold; text-decoration: underline;">  Ouvrir le rapport PDF </a>
+<a href="rapport/Rapport.pdf" target="_blank" rel="noopener noreferrer" style="font-weight: bold; text-decoration: underline;">View Full Report (PDF)</a>
 :::
 
+
 ::: callout-note
-## Consulter le dashboard
-<a href="rapport/dashboard_velib.html" target="_blank">
-  <img src="rapport/darshboard_velib.png"
-       alt="Dashboard du projet"
+## Interactive Dashboard
+
+Explore the interactive dashboard by clicking on the preview below.
+
+<a href="rapport/dashboard_survival.html" target="_blank" rel="noopener noreferrer">
+  <img src="rapport/dashboard_survival.png"
+       alt="Survival Analysis Interactive Dashboard"
        style="max-width:100%; height:auto; border-radius:8px;">
 </a>
 :::

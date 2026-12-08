@@ -34,6 +34,60 @@ body {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
+/* ==========================================
+   CALLOUT NOTE — REMINDER
+   ========================================== */
+
+.callout.callout-note {
+  border: 1px solid #BFDBFE !important;
+  border-left: 5px solid var(--brand) !important;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+
+.callout-note .callout-header {
+  background-color: #EFF6FF !important;
+  color: var(--brand-link) !important;
+}
+
+.callout-note .callout-title,
+.callout-note .callout-title-container {
+  color: var(--brand-link) !important;
+  font-weight: 600;
+}
+
+.callout-note .callout-body {
+  color: var(--brand-text);
+  background-color: #FFFFFF;
+}
+
+.callout-note .callout-icon {
+  color: var(--brand) !important;
+}
+
+/* Dark mode */
+
+body.quarto-dark .callout.callout-note {
+  border-color: #334155 !important;
+  border-left-color: #60A5FA !important;
+  background-color: #1E293B;
+}
+
+body.quarto-dark .callout-note .callout-header {
+  background-color: #172554 !important;
+  color: #93C5FD !important;
+}
+
+body.quarto-dark .callout-note .callout-title,
+body.quarto-dark .callout-note .callout-title-container {
+  color: #93C5FD !important;
+}
+
+body.quarto-dark .callout-note .callout-body {
+  background-color: #1E293B;
+  color: #E2E8F0;
+}
 .navbar-dark .navbar-nav .nav-link,
 .navbar-brand {
   color: #ffffff !important;
@@ -407,4 +461,63 @@ body.quarto-dark .ls-ring-icon svg {
 
 body.quarto-dark .ls-bar-wrap {
   background-color: #334155;
+}
+
+/* ==========================================
+   BACK TO TOP BUTTON — Clinical Navy
+   ========================================== */
+
+#quarto-back-to-top {
+  position: fixed !important;
+  bottom: 24px !important;
+  right: 24px !important;
+  left: auto !important;
+  transform: none !important;
+
+  /* Colors */
+  background: var(--brand-dark) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--brand-dark) !important;
+
+  /* Shape and size */
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+
+  /* Icon alignment */
+  font-size: 0 !important;
+  text-align: center;
+  line-height: 42px;
+
+  /* Effects */
+  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.25);
+  z-index: 1000;
+  transition: background-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+#quarto-back-to-top:hover {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+}
+
+#quarto-back-to-top i {
+  color: #FFFFFF !important;
+  font-size: 20px !important;
+  margin: 0 !important;
+}
+
+/* Dark mode */
+
+body.quarto-dark #quarto-back-to-top {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+
+body.quarto-dark #quarto-back-to-top:hover {
+  background: var(--brand-link) !important;
+  border-color: var(--brand-link) !important;
 }

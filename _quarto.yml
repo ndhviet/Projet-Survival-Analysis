@@ -1,27 +1,25 @@
 project:
   type: website
-  output-dir: docs  # pour Github pages
+  output-dir: docs
   execute-dir: project
-  
-  
+
 website:
   title: "Projet Survival Data Analysis"
-  favicon: assets/favicon-survival.svg   
-  page-navigation: true         
+  favicon: assets/favicon-survival.svg
+  page-navigation: true
   back-to-top-navigation: true
+
   navbar:
-    logo: assets/favicon-survival.svg              
+    logo: assets/favicon-survival.svg
     logo-alt: "Survival Analysis Logo"
 
- 
-    
     left:
       - href: index.qmd
         text: Accueil
       - href: chapters/Part1.qmd
         text: "Exploration"
       - href: chapters/Part2.qmd
-        text: "Qualité et Préparation "
+        text: "Qualité et Préparation"
       - href: chapters/Part3.qmd
         text: "Modèles supervisés"
       - href: chapters/Part4.qmd
@@ -33,18 +31,32 @@ website:
       - icon: github
         href: https://github.com/ndhviet/Projet-Survival-Analysis
         target: _blank
-        
+
       - text: "Viet's Portfolio"
         href: https://ndhviet.github.io/
         aria-label: "Portfolio"
         target: _blank
-        
-      - icon: linkedin           
+
+      - icon: linkedin
         href: https://www.linkedin.com/in/hoang-viet1810/?isSelfProfile=false
         aria-label: "LinkedIn"
-        target: _blank 
-      
-      
+        target: _blank
+
+  # ===== AJOUT DE LA SECTION LABS =====
+  sidebar:
+    - id: labs
+      title: "Labs"
+      style: docked
+      collapse-level: 2
+      contents:
+        - href: chapters/TD_labs/index.qmd
+          text: "Overview"
+        - href: chapters/TD_labs/Lap1.qmd
+          text: "Lab 1"
+        - href: labs/lab2.qmd
+          text: "Lab 2"
+        - href: labs/lab3.qmd
+          text: "Lab 3"
 
 format:
   html:

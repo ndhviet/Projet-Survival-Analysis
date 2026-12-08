@@ -1,0 +1,2426 @@
+---
+title: "Lab 1 — Survival and Longitudinal Data Analysis"
+subtitle: "Parametric Modelling of Cabinet Duration"
+author: "NGUYEN Duc Hoang Viet"
+sidebar: labs
+number-sections: true
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show R code"
+    code-tools: true
+    code-copy: true
+    fig-align: center
+execute:
+  warning: false
+  message: false
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Fitting parametric distributions
+
+This section investigates the duration of government coalitions using
+empirical and parametric statistical methods.
+
+## Data preparation
+
+The variable of interest is `duration`, which represents the observed
+duration of each coalition.
+
+```{r}
+#| label: data-preparation
+
+library(readr)
+library(ggplot2)
+library(MASS)
+
+coalition2 <- read_csv(
+  "~/Documents/github/Projet-Survival-Analysis/chapters/TD_labs/coalition2.csv"
+)
+
+head(coalition2,2)
+
+duration <- coalition2$duration
+n <- length(duration)
+```
+
+
+## Empirical cumulative distribution function
+
+The empirical cumulative distribution function (ECDF) is used to
+describe the distribution of observed coalition durations without
+imposing any parametric assumptions.
+
+::: {.callout-tip collapse="true"}
+## Reminder: Empirical cumulative distribution function
+
+The empirical cumulative distribution function is defined as:
+
+$$
+\widehat{F}_n(t)
+= \frac{1}{n}\sum_{i=1}^{n}
+\mathbf{1}_{\{T_i \leq t\}}
+$$
+
+where:
+
+-   $n$: the number of observations.
+-   $T_i$: the duration of the $i$-th coalition.
+-   $t$: the time point under consideration.
+-   $\mathbf{1}_{\{T_i \leq t\}}$: the indicator function.
+
+The ECDF estimates the probability that a coalition's duration is less
+than or equal to a given threshold $t$.
+:::
+
+```{r}
+#| label: fig-ecdf
+#| fig-cap: "Empirical cumulative distribution function of coalition duration"
+#| fig-width: 7
+#| fig-height: 4.5
+
+F_n <- ecdf(duration)
+
+plot(
+  F_n,
+  main = "",
+  xlab = "Coalition duration",
+  ylab = "Empirical cumulative probability",
+  col = "#2563EB",
+  lwd = 2,
+  verticals = TRUE,
+  do.points = FALSE
+)
+```
+
+
+## Maximum likelihood estimation
+
+::: {.callout-tip collapse="true"}
+## Reminder: Maximum Likelihood Estimation
+
+Given a sample of observations $t_1, \ldots, t_n$, the likelihood and
+log-likelihood functions are defined as:
+
+$$
+L(\theta) = \prod_{i=1}^{n} f(t_i;\theta)
+$$
+
+$$
+\ell(\theta)
+= \sum_{i=1}^{n}\log f(t_i;\theta)
+$$
+
+The maximum likelihood estimator is given by:
+
+$$
+\widehat{\theta}_{MLE}
+= \underset{\theta}{\arg\max}\ \ell(\theta)
+$$
+
+Since `optim()` performs minimization by default, we minimize the
+negative log-likelihood:
+
+$$
+\widehat{\theta}_{MLE}
+= \underset{\theta}{\arg\min}\ [-\ell(\theta)]
+$$
+:::
+
+### Exponential distribution
+
+Assume that coalition durations follow an exponential distribution with
+rate parameter $\lambda > 0$:
+
+$$
+T_i \sim \operatorname{Exp}(\lambda)
+$$
+
+**Likelihood function**
+
+The probability density function is:
+
+$$
+f(t;\lambda) = \lambda e^{-\lambda t},
+\qquad t > 0
+$$
+
+The corresponding likelihood and log-likelihood functions are given by:
+
+$$
+L(\lambda)
+= \lambda^n
+\exp\left(-\lambda\sum_{i=1}^{n}t_i\right)
+$$
+
+$$
+\ell(\lambda)
+= n\log(\lambda)-\lambda\sum_{i=1}^{n}t_i
+$$
+
+**Analytical estimation**
+
+Differentiating the log-likelihood function with respect to $\lambda$
+and setting the derivative to zero yields:
+
+$$
+\frac{\partial\ell}{\partial\lambda}
+= \frac{n}{\lambda}-\sum_{i=1}^{n}t_i = 0
+$$
+
+Since
+
+$$
+\frac{\partial^2\ell}{\partial\lambda^2}
+= -\frac{n}{\lambda^2} < 0,
+$$
+
+the solution maximizes the log-likelihood function.
+
+Therefore, the analytical maximum likelihood estimator is:
+
+$$
+\boxed{
+\widehat{\lambda}_{MLE}
+= \frac{n}{\sum_{i=1}^{n}t_i}
+= \frac{1}{\overline{t}}
+}
+$$
+
+**Method 1: Numerical optimization using `optim()`**
+
+```{r}
+#| code-fold: false
+
+nll_exp <- function(par) {
+  lambda <- par[1]
+
+  -(n * log(lambda) - lambda * sum(duration))
+}
+
+mle_exp <- optim(
+  par = c(lambda = 1),
+  fn = nll_exp,
+  method = "L-BFGS-B",
+  lower = 1e-8
+)
+
+mle_exp$par
+```
+
+::: {.callout-note collapse="true"}
+## Method 2: Estimation using `fitdistr()`
+
+```{r}
+#| code-fold: false
+
+fit_exp <- MASS::fitdistr(duration, "exponential")
+
+fit_exp
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Method 3: Analytical estimation
+
+The maximum likelihood estimator is obtained by solving:
+
+$$
+\frac{\partial\ell}{\partial\lambda}
+= \frac{n}{\lambda}
+-\sum_{i=1}^{n}t_i
+= 0
+$$
+
+Therefore:
+
+$$
+\boxed{
+\widehat{\lambda}_{MLE}
+= \frac{n}{\sum_{i=1}^{n}t_i}
+= \frac{1}{\overline{t}}
+}
+$$
+
+```{r}
+#| code-fold: false
+
+lambda_exp <- 1 / mean(duration)
+
+lambda_exp
+```
+
+:::
+
+### Weibull distribution
+
+Assume that coalition durations follow a Weibull distribution:
+
+$$
+T_i \sim \operatorname{Weibull}(k,\lambda),
+\qquad k > 0,\quad \lambda > 0
+$$
+
+where:
+
+-   $k$ is the shape parameter.
+-   $\lambda$ is the scale parameter.
+
+**Probability density function**
+
+The probability density function of the Weibull distribution is:
+
+$$
+f(t;k,\lambda)
+= \frac{k}{\lambda}
+\left(\frac{t}{\lambda}\right)^{k-1}
+\exp\left[-\left(\frac{t}{\lambda}\right)^k\right],
+\qquad t > 0
+$$
+
+**Likelihood function**
+
+For a sample of $n$ independent observations, the likelihood function
+is:
+
+$$
+L(k,\lambda)
+= \prod_{i=1}^{n}
+\frac{k}{\lambda}
+\left(\frac{t_i}{\lambda}\right)^{k-1}
+\exp\left[-\left(\frac{t_i}{\lambda}\right)^k\right]
+$$
+
+The corresponding log-likelihood function is:
+
+$$
+\boxed{
+\begin{aligned}
+\ell(k,\lambda)
+={}& n\log(k)-nk\log(\lambda) \\[4pt]
+&+(k-1)\sum_{i=1}^{n}\log(t_i) \\[4pt]
+&-\sum_{i=1}^{n}
+\left(\frac{t_i}{\lambda}\right)^k
+\end{aligned}
+}
+$$
+
+Unlike the exponential distribution, there is no simple closed-form
+solution for the simultaneous estimation of both Weibull parameters.
+Therefore, numerical optimization is required to obtain the maximum
+likelihood estimates.
+
+The optimization problem is defined as:
+
+$$
+(\widehat{k},\widehat{\lambda})
+= \underset{k>0,\lambda>0}{\arg\min}
+[-\ell(k,\lambda)]
+$$
+
+
+**Method 1: Numerical optimization using `optim()`**
+
+```{r}
+#| label: weibull-estimation
+#| code-fold: false
+
+# Negative log-likelihood function
+nll_weibull <- function(par) {
+  k <- par[1]
+  lambda <- par[2]
+
+  -(n * log(k) -
+      n * k * log(lambda) +
+      (k - 1) * sum(log(duration)) -
+      sum((duration / lambda)^k))
+}
+
+# Numerical optimization
+mle_weibull <- optim(
+  par = c(shape = 1, scale = mean(duration)),
+  fn = nll_weibull,
+  method = "L-BFGS-B",
+  lower = c(1e-8, 1e-8)
+)
+
+mle_weibull$par
+```
+
+::: {.callout-note collapse="true"}
+## Method 2: Estimation using `fitdistr()`
+
+```{r}
+#| code-fold: false
+
+fit_weibull <- MASS::fitdistr(duration, "weibull")
+
+fit_weibull
+```
+
+:::
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation of the shape parameter
+
+The Weibull hazard function is given by:
+
+$$
+h(t)
+= \frac{k}{\lambda}
+\left(\frac{t}{\lambda}\right)^{k-1}
+$$
+
+The shape parameter $k$ determines the behaviour of the hazard function
+over time:
+
+- If $k < 1$, the hazard rate decreases over time.
+- If $k = 1$, the hazard rate is constant.
+- If $k > 1$, the hazard rate increases over time.
+
+When $k = 1$, the Weibull distribution reduces to an exponential
+distribution with rate parameter $1/\lambda$.
+
+For the coalition duration data, the estimated shape parameter is
+`r round(mle_weibull$par["shape"], 6)`.
+
+The fitted hazard function is therefore
+`r if (abs(mle_weibull$par["shape"] - 1) < 1e-8) "approximately constant" else if (mle_weibull$par["shape"] > 1) "increasing" else "decreasing"`
+over time.
+
+:::
+
+
+### Log-normal distribution
+
+Assume that coalition durations follow a log-normal distribution:
+
+$$
+T_i \sim \operatorname{Lognormal}(\mu,\sigma^2)
+$$
+
+Equivalently, the logarithm of coalition duration follows a normal
+distribution:
+
+$$
+\log(T_i) \sim \mathcal{N}(\mu,\sigma^2)
+$$
+
+where:
+
+-   $\mu \in \mathbb{R}$ is the mean of the logarithm of duration.
+-   $\sigma > 0$ is the standard deviation of the logarithm of duration.
+
+**Probability density function**
+
+The probability density function of the log-normal distribution is:
+
+$$
+f(t;\mu,\sigma)
+= \frac{1}{t\sigma\sqrt{2\pi}}
+\exp\left[-\frac{(\log(t)-\mu)^2}{2\sigma^2}\right],
+\qquad t > 0
+$$
+
+**Likelihood function**
+
+For a sample of $n$ independent observations, the likelihood function
+is:
+
+$$
+L(\mu,\sigma)
+= \prod_{i=1}^{n}
+\frac{1}{t_i\sigma\sqrt{2\pi}}
+\exp\left[-\frac{(\log(t_i)-\mu)^2}{2\sigma^2}\right]
+$$
+
+The corresponding log-likelihood function is:
+
+$$
+\boxed{
+\begin{aligned}
+\ell(\mu,\sigma)
+={}&-n\log(\sigma)
+-\frac{n}{2}\log(2\pi) \\[4pt]
+&-\sum_{i=1}^{n}\log(t_i) \\[4pt]
+&-\frac{1}{2\sigma^2}
+\sum_{i=1}^{n}(\log(t_i)-\mu)^2
+\end{aligned}
+}
+$$
+
+**Analytical estimation**
+
+As with the exponential distribution, the maximum likelihood estimators
+of the log-normal distribution can be derived analytically.
+
+Differentiating the log-likelihood function with respect to $\mu$ and
+setting the derivative to zero gives:
+
+$$
+\frac{\partial\ell}{\partial\mu}
+= \frac{1}{\sigma^2}
+\sum_{i=1}^{n}(\log(t_i)-\mu)
+= 0
+$$
+
+Therefore, the maximum likelihood estimator of $\mu$ is:
+
+$$
+\boxed{
+\widehat{\mu}_{MLE}
+= \frac{1}{n}\sum_{i=1}^{n}\log(t_i)
+}
+$$
+
+Similarly, differentiating the log-likelihood function with respect to
+$\sigma$ gives:
+
+$$
+\frac{\partial\ell}{\partial\sigma}
+= -\frac{n}{\sigma}
++\frac{1}{\sigma^3}
+\sum_{i=1}^{n}(\log(t_i)-\mu)^2
+= 0
+$$
+
+Substituting $\widehat{\mu}_{MLE}$ into this equation yields:
+
+$$
+\boxed{
+\widehat{\sigma}_{MLE}
+= \sqrt{
+\frac{1}{n}
+\sum_{i=1}^{n}
+(\log(t_i)-\widehat{\mu}_{MLE})^2
+}
+}
+$$
+
+Note that the maximum likelihood estimator of the variance uses $n$
+rather than $n-1$ in the denominator.
+
+
+**Method 1: Numerical optimization using `optim()`**
+
+```{r}
+#| label: lognormal-estimation
+#| code-fold: false
+
+# Negative log-likelihood function
+nll_lnorm <- function(par) {
+  mu <- par[1]
+  sigma <- par[2]
+
+  -(-n * log(sigma) -
+      n / 2 * log(2 * pi) -
+      sum(log(duration)) -
+      sum((log(duration) - mu)^2) / (2 * sigma^2))
+}
+
+# Numerical optimization
+mle_lnorm <- optim(
+  par = c(
+    meanlog = mean(log(duration)),
+    sdlog = sd(log(duration))
+  ),
+  fn = nll_lnorm,
+  method = "L-BFGS-B",
+  lower = c(-Inf, 1e-8)
+)
+
+mle_lnorm$par
+```
+
+::: {.callout-note collapse="true"}
+## Method 2: Estimation using `fitdistr()`
+
+```{r}
+#| code-fold: false
+
+fit_lnorm <- MASS::fitdistr(duration, "lognormal")
+
+fit_lnorm
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Method 3: Analytical estimation
+
+The analytical maximum likelihood estimators are:
+
+$$
+\boxed{
+\widehat{\mu}_{MLE}
+= \frac{1}{n}\sum_{i=1}^{n}\log(t_i)
+}
+$$
+
+$$
+\boxed{
+\widehat{\sigma}_{MLE}
+= \sqrt{
+\frac{1}{n}\sum_{i=1}^{n}
+(\log(t_i)-\widehat{\mu}_{MLE})^2
+}
+}
+$$
+
+```{r}
+#| code-fold: false
+
+mu_lnorm <- mean(log(duration))
+
+sigma_lnorm <- sqrt(
+  mean((log(duration) - mu_lnorm)^2)
+)
+
+c(meanlog = mu_lnorm, sdlog = sigma_lnorm)
+```
+
+:::
+
+
+### Gamma distribution
+
+Assume that coalition durations follow a gamma distribution:
+
+$$
+T_i \sim \operatorname{Gamma}(\alpha,\beta),
+\qquad \alpha > 0,\quad \beta > 0
+$$
+
+where:
+
+-   $\alpha$ is the shape parameter.
+-   $\beta$ is the rate parameter.
+
+**Probability density function**
+
+The probability density function of the gamma distribution is:
+
+$$
+f(t;\alpha,\beta)
+= \frac{\beta^\alpha}{\Gamma(\alpha)}
+t^{\alpha-1}e^{-\beta t},
+\qquad t > 0
+$$
+
+where $\Gamma(\alpha)$ denotes the gamma function, defined as:
+
+$$
+\Gamma(\alpha)
+= \int_0^{+\infty} x^{\alpha-1}e^{-x}\,dx
+$$
+
+**Likelihood function**
+
+For a sample of $n$ independent observations, the likelihood function
+is:
+
+$$
+L(\alpha,\beta)
+= \prod_{i=1}^{n}
+\frac{\beta^\alpha}{\Gamma(\alpha)}
+t_i^{\alpha-1}e^{-\beta t_i}
+$$
+
+Equivalently:
+
+$$
+L(\alpha,\beta)
+= \frac{\beta^{n\alpha}}{\Gamma(\alpha)^n}
+\left(\prod_{i=1}^{n}t_i^{\alpha-1}\right)
+\exp\left(-\beta\sum_{i=1}^{n}t_i\right)
+$$
+
+The corresponding log-likelihood function is:
+
+$$
+\boxed{
+\begin{aligned}
+\ell(\alpha,\beta)
+={}&n\alpha\log(\beta)
+-n\log\Gamma(\alpha) \\[4pt]
+&+(\alpha-1)\sum_{i=1}^{n}\log(t_i) \\[4pt]
+&-\beta\sum_{i=1}^{n}t_i
+\end{aligned}
+}
+$$
+
+**Maximum likelihood estimation**
+
+Differentiating the log-likelihood function with respect to $\beta$
+gives:
+
+$$
+\frac{\partial\ell}{\partial\beta}
+= \frac{n\alpha}{\beta}
+-\sum_{i=1}^{n}t_i
+$$
+
+Setting this derivative to zero yields:
+
+$$
+\widehat{\beta}
+= \frac{n\widehat{\alpha}}
+{\sum_{i=1}^{n}t_i}
+= \frac{\widehat{\alpha}}{\overline{t}}
+$$
+
+Differentiating with respect to $\alpha$ gives:
+
+$$
+\frac{\partial\ell}{\partial\alpha}
+= n\log(\beta)
+-n\psi(\alpha)
++\sum_{i=1}^{n}\log(t_i)
+$$
+
+where $\psi(\alpha)$ is the digamma function:
+
+$$
+\psi(\alpha)
+= \frac{d}{d\alpha}\log\Gamma(\alpha)
+$$
+
+Substituting the expression for $\widehat{\beta}$ into the score
+equation gives:
+
+$$
+\log(\widehat{\alpha})
+-\psi(\widehat{\alpha})
+= \log(\overline{t})
+-\frac{1}{n}\sum_{i=1}^{n}\log(t_i)
+$$
+
+Since this equation has no simple closed-form solution, numerical
+optimization is required to estimate the shape and rate parameters.
+
+The optimization problem is defined as:
+
+$$
+(\widehat{\alpha},\widehat{\beta})
+= \underset{\alpha>0,\beta>0}{\arg\min}
+[-\ell(\alpha,\beta)]
+$$
+
+
+
+**Method 1: Numerical optimization using `optim()`**
+
+```{r}
+#| label: gamma-estimation
+#| code-fold: false
+
+# Negative log-likelihood function
+nll_gamma <- function(par) {
+  alpha <- par[1]
+  beta <- par[2]
+
+  -(n * alpha * log(beta) -
+      n * lgamma(alpha) +
+      (alpha - 1) * sum(log(duration)) -
+      beta * sum(duration))
+}
+
+# Numerical optimization
+mle_gamma <- optim(
+  par = c(
+    shape = 1,
+    rate = 1 / mean(duration)
+  ),
+  fn = nll_gamma,
+  method = "L-BFGS-B",
+  lower = c(1e-8, 1e-8)
+)
+
+mle_gamma$par
+```
+
+::: {.callout-note collapse="true"}
+## Method 2: Estimation using `fitdistr()`
+
+```{r}
+#| code-fold: false
+
+fit_gamma <- MASS::fitdistr(duration, "gamma")
+
+fit_gamma
+```
+
+:::
+
+
+::: {.callout-note collapse="true"}
+## Numerical implementation
+
+In R, the function `lgamma(alpha)` computes the logarithm of the gamma
+function:
+
+$$
+\operatorname{lgamma}(\alpha)
+= \log\Gamma(\alpha)
+$$
+
+Using `lgamma(alpha)` instead of `log(gamma(alpha))` improves numerical
+stability and helps avoid overflow for large parameter values.
+
+Both the shape and rate parameters must be strictly positive. Therefore,
+the lower bounds are specified as:
+
+`lower = c(1e-8, 1e-8)`
+:::
+
+Under the shape-rate parameterization, the expected duration and
+variance are given by:
+
+$$
+\mathbb{E}[T]
+= \frac{\alpha}{\beta}
+$$
+
+$$
+\operatorname{Var}(T)
+= \frac{\alpha}{\beta^2}
+$$
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation of the shape parameter
+
+The gamma shape parameter determines the behaviour of the hazard
+function:
+
+- If $\alpha < 1$, the hazard rate decreases over time.
+- If $\alpha = 1$, the hazard rate is constant.
+- If $\alpha > 1$, the hazard rate increases over time.
+
+When $\alpha = 1$, the gamma distribution reduces to an exponential
+distribution with rate parameter $\beta$.
+
+For the coalition duration data, the estimated shape parameter is
+`r round(mle_gamma$par["shape"], 6)`.
+
+The fitted hazard function is therefore
+`r if (abs(mle_gamma$par["shape"] - 1) < 1e-8) "approximately constant" else if (mle_gamma$par["shape"] > 1) "increasing" else "decreasing"`
+over time.
+
+:::
+
+## The estimated c.d.f. in each family on the same plot as the empirical c.d.f
+
+```{r}
+# Empirical CDF
+F_n <- ecdf(duration)
+
+plot(F_n,
+     main = "Empirical and estimated CDFs",
+     xlab = "Duration",
+     ylab = "Cumulative probability",
+     col = "black",
+     lwd = 2,
+     verticals = TRUE,
+     do.points = FALSE,
+     xlim = c(0, max(duration)),
+     ylim = c(0, 1))
+
+# Exponential CDF
+curve(pexp(x, rate = mle_exp$par[1]),
+      add = TRUE, col = "red", lwd = 2)
+
+# Weibull CDF
+curve(pweibull(x,
+               shape = mle_weibull$par[1],
+               scale = mle_weibull$par[2]),
+      add = TRUE, col = "blue", lwd = 2)
+
+# Log-normal CDF
+curve(plnorm(x,
+             meanlog = mle_lnorm$par[1],
+             sdlog = mle_lnorm$par[2]),
+      add = TRUE, col = "darkgreen", lwd = 2)
+
+# Gamma CDF
+curve(pgamma(x,
+             shape = mle_gamma$par[1],
+             rate = mle_gamma$par[2]),
+      add = TRUE, col = "purple", lwd = 2)
+
+# Legend
+legend("bottomright",
+       legend = c("Empirical", "Exponential",
+                  "Weibull", "Log-normal", "Gamma"),
+       col = c("black", "red", "blue",
+               "darkgreen", "purple"),
+       lwd = 2,
+       bty = "n")
+```
+
+## Discussions
+
+**Based on the plot, which distribution would you choose for the variable duration?**
+
+
+::: {.callout-tip collapse="false"}
+## Model selection
+
+Based on the plot, I would choose the **Weibull distribution**
+because its estimated CDF appears to be close to the empirical
+CDF, particularly for smaller durations.
+
+The **Exponential** and **Gamma** distributions also provide
+similar fits, while the **Log-normal** distribution shows
+larger discrepancies.
+
+However, the differences between the Weibull, Exponential
+and Gamma distributions are relatively small.
+:::
+
+#  Code for the Kaplan-Meier estimator
+
+## Kaplan–Meier estimator implementation
+
+Develop a function to compute the Kaplan–Meier estimator that takes as inputs
+
+   $$
+   (t_1^C,\delta_1),\ (t_2^C,\delta_2),\ \ldots,\ (t_n^C,\delta_n),
+   $$
+
+   where the $t_i^C$ are not necessarily in increasing order (nor distinct!).
+
+
+
+::: {.callout-tip collapse="true"}
+## Reminder: Kaplan–Meier estimator
+
+We consider:
+
+- A lifetime $T$, with survival function $\overline{F}$.
+- A censoring time $C$, independent of $T$.
+- A sample of $n$ i.i.d. copies of
+
+$$
+(T^C,\delta)
+=
+\left(\min(T,C),\mathbf{1}_{\{T\leq C\}}\right).
+$$
+
+The observed data are
+
+$$
+\{(t_1^C,\delta_1),(t_2^C,\delta_2),
+\ldots,(t_n^C,\delta_n)\},
+$$
+
+where $t_1^C<t_2^C<\cdots<t_n^C$.
+
+The Kaplan–Meier estimator of $\overline{F}$ is given by
+
+$$
+\boxed{
+\widehat{\overline{F}}(t)
+=
+\begin{cases}
+\displaystyle
+\prod_{i:t_i^C\leq t}
+\left(1-\frac{\delta_i}{n-(i-1)}\right),
+& \text{if } t\geq t_1^C,\\[10pt]
+1, & \text{if } t<t_1^C.
+\end{cases}
+}
+$$
+
+### General case: tied observation times
+
+When the observed times are not necessarily distinct,
+let $\tau_1<\tau_2<\cdots<\tau_m$ denote the distinct
+observed event times.
+
+The Kaplan–Meier estimator can then be written as
+
+$$
+\boxed{
+\widehat{\overline{F}}(t)
+=
+\prod_{k:\tau_k\leq t}
+\left(1-\frac{n_k}{r_k}\right)
+}
+$$
+
+where
+
+$$
+n_k
+=
+\sum_{i=1}^{n}
+\mathbf{1}_{\{t_i^C=\tau_k,\,\delta_i=1\}}
+$$
+
+is the number of events occurring at time $\tau_k$, and
+
+$$
+r_k
+=
+\sum_{i=1}^{n}
+\mathbf{1}_{\{t_i^C\geq\tau_k\}}
+$$
+
+is the number of individuals at risk immediately before
+time $\tau_k$.
+
+:::
+
+
+
+```{r}
+kaplan_meier <- function(time, delta) {
+
+  # Distinct and ordered event times
+  event_times <- sort(unique(time[delta == 1]))
+
+  # Number of individuals at risk
+  n_j <- sapply(event_times, function(t) {
+    sum(time >= t)
+  })
+
+  # Number of events at each event time
+  d_j <- sapply(event_times, function(t) {
+    sum(time == t & delta == 1)
+  })
+
+  # Kaplan-Meier estimator
+  S <- cumprod(1 - d_j / n_j)
+
+  # Return results
+  data.frame(
+    time = c(0, event_times),
+    n_risk = c(length(time), n_j),
+    n_event = c(0, d_j),
+    survival = c(1, S)
+  )
+}
+```
+
+## Consider the pharmacoSmokng data, compare to one of function survfit
+
+::: {.callout-note collapse="true"}
+
+## Dataset overview
+
+The `pharmacoSmoking` dataset contains 125 observations
+and 14 variables from a smoking cessation study.
+
+The main variables of interest are:
+
+- `ttr`: observed time to relapse or censoring (days).
+- `relapse`: event indicator (1 for relapse, 0 for censoring).
+```{r}
+library(asaur)
+library(survival)
+
+data(pharmacoSmoking)
+head(pharmacoSmoking)
+str(pharmacoSmoking)
+```
+
+:::
+
+### Kaplan–Meier estimation
+
+**Method 1: Own implementation**
+```{r}
+km_own <- kaplan_meier(
+  time = pharmacoSmoking$ttr,
+  delta = pharmacoSmoking$relapse
+)
+head(km_own)
+```
+
+**Method 2: Using `survfit()`**
+```{r}
+km_survfit <- survfit(
+  Surv(ttr, relapse) ~ 1,
+  data = pharmacoSmoking
+)
+summary(km_survfit, times = c(0, 1, 2, 3, 4))
+```
+
+### Compare the numerical results
+```{r}
+km_summary <- summary(km_survfit)
+comparison <- data.frame(
+  time = km_summary$time,
+  KM_own = km_own$survival[-1],
+  KM_survfit = km_summary$surv
+)
+comparison$difference <- comparison$KM_own -
+                         comparison$KM_survfit
+head(comparison, 10)
+
+all.equal(comparison$KM_own, comparison$KM_survfit)
+```
+
+
+### Graphical comparison
+
+```{r}
+# Kaplan-Meier estimator from survfit
+plot(km_survfit,
+     col = "blue",
+     lwd = 3,
+     conf.int = FALSE,
+     mark.time = FALSE,
+     xlab = "Time to relapse",
+     ylab = "Survival probability",
+     main = "Comparison of Kaplan-Meier estimators")
+
+# Our own Kaplan-Meier estimator
+lines(
+  c(km_own$time, max(pharmacoSmoking$ttr)),
+  c(km_own$survival, tail(km_own$survival, 1)),
+  type = "s",
+  col = "red",
+  lwd = 2,
+  lty = 2
+)
+
+legend("topright",
+       legend = c("survfit", "Own implementation"),
+       col = c("blue", "red"),
+       lty = c(1, 2),
+       lwd = c(3, 2),
+       bty = "n")
+```
+
+### Greenwood estimator
+
+
+::: {.callout-tip collapse="true"}
+## Reminder: Greenwood's formula
+
+In the same setting, the Greenwood estimator provides an
+estimate of the variance of the Kaplan–Meier estimator:
+
+$$
+\boxed{
+\widehat{V}\left(\widehat{\overline{F}}(t)\right)
+=
+\widehat{\overline{F}}^{\,2}(t)
+\sum_{k:\tau_k\leq t}
+\frac{n_k}{r_k(r_k-n_k)}
+}
+$$
+
+where:
+
+- $\tau_k$: distinct observed event times.
+- $r_k$: number of individuals at risk immediately before time $\tau_k$.
+- $n_k$: number of events occurring at time $\tau_k$.
+- $\widehat{\overline{F}}(t)$: Kaplan–Meier estimator of the survival function.
+
+:::
+
+**Method 1: Own implementation**
+```{r}
+greenwood <- function(km) {
+
+  n_j <- km$n_risk
+  d_j <- km$n_event
+  S <- km$survival
+
+  variance <- S^2 * cumsum(
+    d_j / (n_j * (n_j - d_j))
+  )
+
+  variance[S == 0] <- 0
+
+  return(variance)
+}
+```
+
+
+**Method 2: Using `survfit()`**
+```{r}
+km_own$variance <- greenwood(km_own)
+
+head(km_own)
+```
+
+### Compare the numerical results
+```{r}
+km_summary <- summary(km_survfit)
+
+comparison_var <- data.frame(
+  time = km_summary$time,
+  Greenwood = km_own$variance[-1],
+  Survfit = km_summary$std.err^2
+)
+
+head(comparison_var)
+
+all.equal(comparison_var$Greenwood,comparison_var$Survfit)
+```
+
+### Plot
+```{r}
+km_own$variance <- greenwood(km_own)
+km_own$std_error <- sqrt(km_own$variance)
+
+# 95% confidence interval
+km_own$lower <- pmax(
+  0, km_own$survival - 1.96 * km_own$std_error
+)
+
+km_own$upper <- pmin(
+  1, km_own$survival + 1.96 * km_own$std_error
+)
+```
+
+```{r}
+plot(km_own$time, km_own$survival,
+     type = "s",
+     col = "blue",
+     lwd = 2,
+     ylim = c(0, 1),
+     xlab = "Time",
+     ylab = "Survival probability",
+     main = "Kaplan-Meier with 95% CI")
+
+# Lower confidence bound
+lines(km_own$time, km_own$lower,
+      type = "s", col = "red", lty = 2)
+
+# Upper confidence bound
+lines(km_own$time, km_own$upper,
+      type = "s", col = "red", lty = 2)
+
+legend("topright",
+       legend = c("Kaplan-Meier", "95% CI"),
+       col = c("blue", "red"),
+       lty = c(1, 2),
+       bty = "n")
+```
+
+```{r}
+library(ggplot2)
+
+# Create stepwise data for confidence interval
+n <- nrow(km_own)
+
+km_step <- km_own[rep(seq_len(n), each = 2), ]
+
+km_step$time <- c(
+  0,
+  rep(km_own$time[-1], each = 2),
+  max(pharmacoSmoking$ttr)
+)
+
+ggplot(km_step, aes(x = time, y = survival)) +
+  geom_ribbon(
+    aes(ymin = lower, ymax = upper),
+    fill = "#4682B4",
+    alpha = 0.2
+  ) +
+  geom_step(
+    data = km_own,
+    color = "#2166AC",
+    linewidth = 1
+  ) +
+  labs(
+    title = "Kaplan–Meier Survival Curve",
+    subtitle = "95% confidence interval based on Greenwood's formula",
+    x = "Time to relapse",
+    y = "Survival probability"
+  ) +
+  scale_y_continuous(
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.2)
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    plot.subtitle = element_text(color = "gray40"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+##  Difference according to the treatment
+
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Treatment-specific survival functions
+
+In the previous sections, the Kaplan–Meier estimator was
+computed for the entire `pharmacoSmoking` dataset, without
+distinguishing between treatment groups.
+
+We now consider two treatment groups:
+
+- **Combination:** combined treatment.
+- **Patch only:** nicotine patch treatment alone.
+
+Instead of estimating a common survival function $\overline{F}(t)$,
+we estimate two treatment-specific survival functions:
+
+$$
+\overline{F}_1(t)
+=
+\mathbb{P}(T>t\mid\text{Combination})
+$$
+
+$$
+\overline{F}_2(t)
+=
+\mathbb{P}(T>t\mid\text{Patch only})
+$$
+
+The corresponding Kaplan–Meier estimators are
+
+$$
+\widehat{\overline{F}}_1(t)
+\quad\text{and}\quad
+\widehat{\overline{F}}_2(t).
+$$
+
+A higher Kaplan–Meier curve indicates a higher estimated
+probability of remaining relapse-free at the corresponding
+time points.
+
+:::
+
+
+```{r}
+unique(pharmacoSmoking$grp)
+
+table(pharmacoSmoking$grp)
+```
+
+
+```{r}
+groups <- unique(pharmacoSmoking$grp)
+
+km_groups <- lapply(groups, function(g) {
+
+  data_g <- pharmacoSmoking[pharmacoSmoking$grp == g, ]
+
+  km <- kaplan_meier(data_g$ttr, data_g$relapse)
+
+  km$treatment <- g
+
+  km
+})
+
+km_treatment <- do.call(rbind, km_groups)
+
+head(km_treatment)
+```
+
+
+```{r}
+library(ggplot2)
+
+ggplot(km_treatment,
+       aes(x = time, y = survival, color = treatment)) +
+  geom_step(linewidth = 1) +
+  labs(
+    title = "Kaplan-Meier curves by treatment",
+    x = "Time to relapse",
+    y = "Survival probability",
+    color = "Treatment"
+  ) +
+  scale_color_manual(values = c("#2166AC", "#D73027")) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+
+```{r}
+# Calculate for each group 
+km_fit_groups <- survfit(
+  Surv(ttr, relapse) ~ grp,
+  data = pharmacoSmoking
+)
+```
+
+```{r}
+library(survminer)
+
+ggsurvplot(
+  km_fit_groups,
+  data = pharmacoSmoking,
+  conf.int = TRUE,
+  ggtheme = theme_minimal()
+)
+```
+
+
+The figure above shows that the estimated survival function
+of the **Combination** group lies above that of the
+**Patch only** group:
+
+$$
+\widehat{\overline{F}}_1(t)
+>
+\widehat{\overline{F}}_2(t).
+$$
+
+This indicates that the Combination group has a higher
+estimated probability of remaining relapse-free at time $t$. Since the event of interest (smoking relapse) is an undesirable outcome, a higher survival curve indicates
+a better observed treatment outcome.
+
+
+
+# Left-truncated and right-censored data
+
+## The Channing House dataset
+
+### Dataset overview
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Left-truncation and right-censoring
+
+The Channing House dataset comes from a study of the survival
+times of residents of Channing House, a retirement community
+for older adults.
+
+**Left-truncation**
+
+Individuals are observed only from the time they enter
+Channing House, rather than from birth.
+
+For example, an individual entering Channing House at age 75
+must have survived until that age to be included in the dataset.
+
+**Right-censoring**
+
+Some individuals are still alive when the study ends
+or when they leave the study.
+
+For example, if an individual is still alive at age 85
+when the study ends, we only know that
+
+$$
+T>85,
+$$
+
+where $T$ denotes the age at death.
+
+The exact age at death remains unknown.
+
+:::
+
+```{r}
+library(KMsurv)
+
+data(channing)
+head(channing)
+str(channing)
+```
+
+### Data exploration
+
+**Age at entry (in years)**
+
+```{r}
+summary(channing$ageentry / 12)
+```
+
+**Event and censoring status**
+
+```{r}
+table(channing$death)
+```
+
+where:
+
+- `death = 0`: right-censored observation.
+- `death = 1`: observed death (event).
+
+```{r}
+round(prop.table(table(channing$death)) * 100, 2)
+```
+
+### Interpretation
+
+The Channing dataset is subject to both **left-truncation**
+and **right-censoring**.
+
+**Left-truncation:** Individuals enter the study at different
+ages, ranging from approximately 61 to 95 years. They are
+included in the study only if they survive until their age
+of entry into Channing House.
+
+**Right-censoring:** Among the 462 individuals, 286 (61.90%)
+are right-censored, while 176 (38.10%) have an observed death.
+For right-censored individuals, the exact age at death is unknown.
+
+| Feature | Left-truncation | Right-censoring |
+|---|---|---|
+| Relevant variable | `ageentry` | `death` |
+| Problem | Delayed entry | Follow-up ends before the event |
+| Missing information | Individuals who did not survive until entry | Exact age at death |
+| Statistical approach | Adjustment of the risk set | Kaplan–Meier estimator |
+
+::: {.callout-important icon="false"}
+## Statistical implication
+
+Ignoring left-truncation and applying the standard Kaplan–Meier
+estimator directly to the `age` variable may lead to a biased
+estimate of the survival function.
+
+The risk set must therefore account for delayed entry.
+:::
+
+## Risk set at t = 901
+At age 901 how many residents are under observation and still alive? In other words, how many patients are in the risk set at time 901?
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Risk set with delayed entry
+
+Since the `channing` dataset involves both left-truncation
+and right-censoring, an individual belongs to the risk set
+at time $t$ if both of the following conditions are satisfied:
+
+- `ageentry < t`: the individual has entered the study before time $t$.
+- `age >= t`: the individual has neither died nor reached the end of follow-up before time $t$.
+
+The risk set is therefore defined as
+
+$$
+\boxed{
+R(t)=\{i:L_i<t\leq t_i^C\}
+}
+$$
+
+The number of individuals at risk at time $t$ is given by
+
+$$
+\boxed{
+n(t)=\sum_{i=1}^{n}
+\mathbf{1}_{\{L_i<t\leq t_i^C\}}
+}
+$$
+
+where $L_i$ denotes the entry age and $t_i^C$ denotes
+the observed age at death or censoring for individual $i$.
+
+:::
+
+
+```{r}
+risk_set <- function(t) {
+  sum(channing$ageentry < t & channing$age >= t)
+}
+
+risk_set(901)
+```
+
+## Residents with ageentry = age
+There are 4 residents with ageentry = age. What happened to them? Add 0.5 to the variable age
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Zero follow-up times
+
+When `ageentry = age`, we have
+
+$$
+\text{time}=\text{age}-\text{ageentry}=0.
+$$
+
+This means that the beginning and the end of the observation
+period coincide when measured in months.
+
+The `death` variable allows us to distinguish between
+two situations for these four individuals:
+
+- `death = 1`: death occurred within the same recorded month of age as entry.
+- `death = 0`: censoring occurred within the same recorded month of age as entry.
+
+This does not necessarily mean that these individuals died
+or left the study immediately after entry. Since the data
+are recorded in months, short follow-up periods may be
+rounded to zero.
+
+**Why add 0.5?**
+
+Recall the definition of the risk set:
+
+$$
+R(t)=\{i:L_i<t\leq t_i^C\}.
+$$
+
+When `ageentry = age`, the observation interval has zero
+length. This causes a problem when constructing a survival
+object, since the entry time must be strictly smaller
+than the exit time.
+
+Adding 0.5 months to the exit age of these individuals
+ensures a strictly positive observation interval.
+
+This adjustment is a practical approximation to account
+for the limited precision of the recorded ages.
+
+:::
+
+
+```{r}
+channing[channing$ageentry == channing$age, ]
+```
+
+```{r}
+channing$age <- channing$age + 0.5
+sum(channing$ageentry == channing$age)
+channing$time_new <- channing$age - channing$ageentry
+channing[channing$time == 0, ]
+```
+
+
+::: {.callout-important collapse="true"}
+## Handling zero follow-up times
+
+When using the function `Surv(ageentry, age, death)`,
+R requires that
+
+$$
+\text{ageentry}<\text{age}.
+$$
+
+If this condition is not satisfied, R assigns an `NA`
+value to the corresponding survival observation, which
+may result in its exclusion from the analysis.
+
+Adding 0.5 months to the exit age of the affected individuals
+ensures a valid observation interval and allows these
+observations to be retained in the analysis.
+
+:::
+
+## Surv function 
+Look at the option of the function Surv and estimate of the survival function via the survfit function.
+
+```{r}
+library(survival)
+
+km_channing <- survfit(
+  Surv(ageentry, age, death, type = "counting") ~ 1,
+  data = channing
+)
+
+print(km_channing)
+```
+
+
+::: {.callout-important collapse="true"}
+## Accounting for left-truncation
+
+By specifying `type = "counting"` in the `Surv()` function,
+R automatically accounts for left-truncation by adjusting
+the risk sets according to the entry ages (`ageentry`).
+
+:::
+.
+
+### Interpretation of the estimation results
+
+| Variable | Value | Interpretation |
+|---|---:|---|
+| `records` | 462 | Total number of observations in the dataset. |
+| `n.max` | 205 | Maximum number of individuals simultaneously at risk. |
+| `n.start` | 12 | Number of individuals at risk at the start of the estimated survival curve. |
+| `events` | 176 | Total number of observed deaths. |
+| `median` | 994 | Estimated median survival age (in months). |
+| `0.95LCL` | 908 | Lower bound of the 95% confidence interval for the median. |
+| `0.95UCL` | 1030 | Upper bound of the 95% confidence interval for the median. |
+
+
+
+::: {.callout-important collapse="true"}
+## Interpretation of the risk set and median survival age
+
+**Why is `n.max = 205` rather than 462?**
+
+This illustrates the effect of **left-truncation**.
+
+Although the dataset contains 462 individuals, they do not
+enter the study at the same age.
+
+The risk set increases when new individuals enter the study
+and decreases when individuals die or are censored.
+
+The maximum number of individuals simultaneously at risk
+is therefore 205.
+
+**What does `median = 994` mean?**
+
+The median survival time is defined as the first time at
+which the estimated survival function is less than or
+equal to 0.5:
+
+$$
+\boxed{
+\widehat{t}_{\text{median}}
+=
+\inf\left\{t:\widehat{\overline{F}}(t)\leq 0.5\right\}
+}
+$$
+
+The estimated median survival age is 994 months,
+corresponding to approximately 82.83 years.
+
+:::
+
+
+```{r}
+library(survminer)
+library(ggplot2)
+
+ggsurvplot(
+  km_channing,
+  data = channing,
+  conf.int = TRUE,
+  palette = "#2166AC",
+  title = "Kaplan-Meier survival curve",
+  xlab = "Age (months)",
+  ylab = "Survival probability",
+  ggtheme = theme_minimal()
+)
+```
+
+
+### Interpretation of the survival curve
+
+The survival curve remains constant at 1 from 0 to 777.5
+months because the Kaplan–Meier estimator decreases only
+when an event (death) occurs.
+
+Recall that
+
+$$
+\widehat{\overline{F}}(t)
+=
+\prod_{k:\tau_k\leq t}
+\left(1-\frac{n_k}{r_k}\right).
+$$
+
+Before 777.5 months, no deaths are observed. Therefore,
+the product contains no factors and is equal to 1 by convention.
+
+However, three distinct periods must be considered in the
+Channing dataset:
+
+- **From 0 to 733 months:** no individuals are observed due to left-truncation.
+- **From 733 to 777.5 months (excluded):** individuals have entered the study, but no deaths have been observed.
+- **From 777.5 months onwards:** deaths are observed, causing the estimated survival function to decrease.
+
+At the first observed death time, the Kaplan–Meier estimate is
+
+$$
+\widehat{\overline{F}}(777.5)
+=
+1\times\left(1-\frac{1}{12}\right)
+=
+0.9167.
+$$
+
+::: {.callout-important collapse="false"}
+## Interpretation before the first entry age
+
+The fact that the survival curve equals 1 before 733 months
+does not imply that the true survival probability is 100%.
+
+No individuals are observed during this period, so the
+survival probability cannot be estimated from the available
+data over this interval.
+
+The default plot nevertheless extends the curve back to
+time zero.
+
+It is therefore more appropriate to start the plot at
+733 months, corresponding to the earliest observed entry age.
+:::
+
+
+```{r}
+km_table <- data.frame(
+  time = km_channing$time,
+  n_risk = km_channing$n.risk,
+  n_event = km_channing$n.event,
+  survival = km_channing$surv
+)
+
+head(km_table)
+```
+
+
+## Reproduce the figure below
+
+![Reproduce the figure below](figure.png){width=65%}
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Conditional survival functions
+
+The figure contains four conditional survival curves:
+
+| Curve | Gender | Conditioning age |
+|---|---|---:|
+| 1 | Female | 68 years |
+| 2 | Female | 80 years |
+| 3 | Male | 68 years |
+| 4 | Male | 80 years |
+
+For example, the female survival curve starting at age 68
+answers the following question:
+
+*Given that a woman has survived beyond age 68, what is
+the probability that she survives beyond age $t$?*
+
+This explains why two curves start at age 68 and the other
+two at age 80, all with an initial survival probability
+equal to 1.
+
+**Mathematical formulation**
+
+The conditional survival function is defined as
+
+$$
+\overline{F}(t\mid T>t_0)
+=
+\mathbb{P}(T>t\mid T>t_0).
+$$
+
+For $t\geq t_0$, the estimated conditional survival function
+is given by
+
+$$
+\boxed{
+\widehat{\overline{F}}(t\mid T>t_0)
+=
+\frac{\widehat{\overline{F}}(t)}
+{\widehat{\overline{F}}(t_0)}
+}
+$$
+
+provided that $\widehat{\overline{F}}(t_0)>0$.
+
+In this study, we consider two conditioning ages:
+
+- $t_0=68\times12=816$ months.
+- $t_0=80\times12=960$ months.
+
+At the conditioning age, we have
+
+$$
+\widehat{\overline{F}}(t_0\mid T>t_0)
+=
+\frac{\widehat{\overline{F}}(t_0)}
+{\widehat{\overline{F}}(t_0)}
+=1.
+$$
+
+:::
+
+### Estimate survival function by gender
+
+```{r}
+library(survival)
+library(ggplot2)
+
+km_gender <- survfit(
+  Surv(ageentry, age, death, type = "counting") ~ gender,
+  data = channing
+)
+
+print(km_gender)
+```
+
+**Condition survival** 
+
+```{r}
+conditional_survival <- function(data, sex, t0) {
+
+  fit <- survfit(
+    Surv(ageentry, age, death, type = "counting") ~ 1,
+    data = data[data$gender == sex, ]
+  )
+
+  t0_months <- t0 * 12
+
+  S0 <- summary(fit, times = t0_months)$surv
+
+  index <- fit$time > t0_months
+
+  data.frame(
+    age = c(t0, fit$time[index] / 12),
+    survival = c(1, fit$surv[index] / S0)
+  )
+}
+```
+
+**Estimate the four conditional survival functions**
+```{r}
+female_68 <- conditional_survival(channing, 2, 68)
+female_80 <- conditional_survival(channing, 2, 80)
+
+male_68 <- conditional_survival(channing, 1, 68)
+male_80 <- conditional_survival(channing, 1, 80)
+```
+
+### Reproduce figure 
+```{r}
+plot(
+  female_68$age, female_68$survival,
+  type = "s",
+  xlim = c(65, 105),
+  ylim = c(0, 1),
+  col = "red",
+  lty = 1,
+  lwd = 2,
+  xlab = "Age (years)",
+  ylab = "Conditional survival probability"
+)
+
+lines(female_80$age, female_80$survival,
+      type = "s", col = "red", lty = 2, lwd = 2)
+
+lines(male_68$age, male_68$survival,
+      type = "s", col = "blue", lty = 1, lwd = 2)
+
+lines(male_80$age, male_80$survival,
+      type = "s", col = "blue", lty = 2, lwd = 2)
+
+legend(
+  "topright",
+  legend = c("Male 68", "Female 68",
+             "Male 80", "Female 80"),
+  col = c("blue", "red", "blue", "red"),
+  lty = c(1, 1, 2, 2),
+  lwd = 2,
+  bty = "n"
+)
+```
+
+**Investigate the problem**
+```{r}
+km_male <- survfit(
+  Surv(ageentry, age, death, type = "counting") ~ 1,
+  data = channing[channing$gender == 1, ]
+)
+
+summary(km_male, times = c(68, 80) * 12)
+```
+
+**Check the conditional survival estimates**
+```{r}
+head(male_68)
+head(male_80)
+```
+
+**Identify the origin of the problem**
+```{r}
+subset(
+  data.frame(
+    time = km_male$time,
+    n_risk = km_male$n.risk,
+    n_event = km_male$n.event,
+    survival = km_male$surv
+  ),
+  n_risk == n_event & n_event > 0
+)
+```
+
+The Kaplan–Meier estimator for males reaches zero before the conditioning ages because all individuals in the risk set die at an early event time. Consequently, the ratio method leads to division by zero. To overcome this limitation, we estimate conditional survival directly using the start.time argument.
+
+::: {.callout-important collapse="true"}
+## Limitation of the ratio method
+
+Due to left-truncation and the small risk set at early ages,
+the Kaplan–Meier estimator for males reaches zero before
+the conditioning ages of 68 and 80 years.
+
+Consequently, the ratio method leads to an undefined quantity:
+
+$$
+\frac{\widehat{\overline{F}}_{\text{Male}}(t)}
+{\widehat{\overline{F}}_{\text{Male}}(t_0)}
+=
+\frac{0}{0}.
+$$
+
+Therefore, the conditional survival function must be
+estimated directly from the conditioning age, using
+appropriately adjusted risk sets.
+
+:::
+
+## Estimation using `start.time`
+
+::: {.callout-note collapse="true"}
+## Mathematical approach
+
+To avoid division by zero, we estimate the conditional survival
+function directly from the conditioning age $t_0$:
+
+$$
+\boxed{
+\widehat{\overline{F}}(t\mid T>t_0)
+=
+\prod_{k:t_0<\tau_k\leq t}
+\left(1-\frac{n_k}{r_k}\right)
+}
+$$
+
+with the initial condition
+
+$$
+\widehat{\overline{F}}(t_0\mid T>t_0)=1.
+$$
+
+The `start.time` argument of `survfit()` allows us to estimate
+conditional survival directly while accounting for left-truncation
+and right-censoring.
+
+:::
+
+### Estimate the conditional survival functions
+
+```{r}
+km_68 <- survfit(
+  Surv(ageentry, age, death, type = "counting") ~ gender,
+  data = channing,
+  start.time = 68 * 12
+)
+
+km_80 <- survfit(
+  Surv(ageentry, age, death, type = "counting") ~ gender,
+  data = channing,
+  start.time = 80 * 12
+)
+```
+
+### Reproduce Figure 4.11
+
+```{r}
+plot(
+  km_68,
+  conf.int = FALSE,
+  mark.time = FALSE,
+  xscale = 12,
+  xlim = c(65, 105) * 12,
+  ylim = c(0, 1),
+  col = c("blue", "red"),
+  lty = 1,
+  lwd = 2,
+  xlab = "Age (years)",
+  ylab = "Conditional survival probability"
+)
+
+lines(
+  km_80,
+  conf.int = FALSE,
+  mark.time = FALSE,
+  col = c("blue", "red"),
+  lty = 2,
+  lwd = 2
+)
+
+legend(
+  "topright",
+  legend = c("Male 68", "Female 68",
+             "Male 80", "Female 80"),
+  col = c("blue", "red", "blue", "red"),
+  lty = c(1, 1, 2, 2),
+  lwd = 2,
+  bty = "n"
+)
+```
+
+# Construction and interpretation of a Cox model for the pharmacoSmoking dataset
+
+## Load and explore the dataset
+
+```{r}
+library(MASS)
+library(survival)
+library(asaur)
+library(KMsurv)
+data(pharmacoSmoking)
+
+head(pharmacoSmoking)
+str(pharmacoSmoking)
+dim(pharmacoSmoking)
+```
+
+The `pharmacoSmoking` dataset contains **14 variables**,
+including **11 potential covariates** (7 categorical and
+4 quantitative).
+
+The variables `id`, `ttr`, and `relapse` correspond to
+the individual identifier, the survival time, and the
+event indicator, respectively, and are therefore not
+considered covariates.
+
+## Cox model with all the covariates
+
+```{r}
+cox_model1 <- coxph(
+  Surv(ttr, relapse) ~ grp + age + gender + race +
+    employment + yearsSmoking + levelSmoking +
+    ageGroup2 + ageGroup4 + priorAttempts + longestNoSmoke,
+  data = pharmacoSmoking
+)
+
+summary(cox_model1)
+```
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation: Perfect multicollinearity
+
+The coefficient associated with `ageGroup465+` is `NA`
+because of **perfect linear dependence** between the
+dummy variables generated from `ageGroup2` and `ageGroup4`.
+
+Both categorical variables are derived from `age`.
+In particular, the following relationship holds for
+every individual:
+
+$$
+\boxed{
+X_{\text{50+}}
+=
+X_{\text{50–64}}+X_{\text{65+}}
+}
+$$
+
+The corresponding part of the Cox model's linear
+predictor is
+
+$$
+\eta
+=
+\beta_1X_{\text{50+}}
++\beta_2X_{\text{50–64}}
++\beta_3X_{\text{65+}}.
+$$
+
+Substituting the linear relationship gives
+
+$$
+\boxed{
+\eta
+=
+(\beta_1+\beta_2)X_{\text{50–64}}
++
+(\beta_1+\beta_3)X_{\text{65+}}
+}
+$$
+
+Therefore, only the combinations $\beta_1+\beta_2$
+and $\beta_1+\beta_3$ are identifiable, rather than
+the three individual coefficients.
+
+As a result, there is no unique solution for these
+three coefficients. The `coxph()` function automatically
+excludes the redundant coefficient and returns `NA`
+for `ageGroup465+`.
+
+To avoid this problem, we should retain only one
+representation of age in the model: `age`, `ageGroup2`,
+or `ageGroup4`.
+
+:::
+
+## Cox model with a subset of covariates
+
+### Selection of covariates
+
+In Question 2, we identified perfect multicollinearity
+between `ageGroup2` and `ageGroup4`.
+
+| Covariate | Decision | Reason |
+|---|---|---|
+| `age` | Keep | Preserves numerical information |
+| `ageGroup2` | Remove | Redundant age information |
+| `ageGroup4` | Remove | Redundant age information |
+
+Although removing either categorical age variable is
+sufficient to resolve the identified multicollinearity,
+we retain only `age` to simplify the model and avoid
+information loss due to categorization.
+
+This choice assumes a linear effect of age on the
+log-hazard.
+
+```{r}
+cox_model2 <- coxph(
+  Surv(ttr, relapse) ~ grp + age + gender + race +
+    employment + yearsSmoking + levelSmoking +
+    priorAttempts + longestNoSmoke,
+  data = pharmacoSmoking
+)
+
+summary(cox_model2)
+```
+```{r}
+anyNA(coef(cox_model2))
+```
+
+##  Backward procedure of variable selection based on Wald tests
+
+
+::: {.callout-tip collapse="true"}
+## Backward selection
+
+Backward selection is a variable selection method that
+starts with a model containing all the covariates under
+consideration and progressively removes non-significant
+covariates.
+
+In our case, the initial model is `cox_model2` from
+Question 3, containing 9 covariates.
+
+At each step, we use the Wald test to test the hypotheses:
+
+$$
+\begin{cases}
+H_0:\beta_j=0,\\
+H_1:\beta_j\neq 0.
+\end{cases}
+$$
+
+For a covariate associated with a single coefficient,
+the Wald statistic is
+
+$$
+Z_j=
+\frac{\widehat{\beta}_j}
+{\widehat{SE}(\widehat{\beta}_j)}.
+$$
+
+Equivalently, under the null hypothesis,
+
+$$
+W_j=Z_j^2
+\overset{H_0}{\underset{\text{asymp.}}{\sim}}
+\chi_1^2.
+$$
+
+For categorical covariates with multiple coefficients,
+a joint Wald test is used.
+
+Since no significance level is specified in the exercise,
+we choose $\alpha=0.05$.
+
+At each step, the covariate with the largest p-value is
+removed if its p-value exceeds $\alpha$.
+
+**After each removal, the model must be refitted and all
+p-values recomputed**, since removing a covariate may
+affect the coefficients and p-values of the remaining
+covariates.
+
+The procedure stops when all remaining covariates are
+statistically significant at the chosen significance level.
+
+:::
+
+### Wald tests for categorical covariates
+
+
+::: {.callout-important collapse="true"}
+## Joint Wald test for categorical covariates
+
+An important point to consider in this dataset is that
+some categorical covariates are associated with multiple
+coefficients.
+
+For example, the variable `race` has three coefficients:
+
+- `racehispanic`
+- `raceother`
+- `racewhite`
+
+We should not rely on individual coefficient p-values
+to decide whether to remove the entire covariate `race`.
+
+Instead, we must jointly test the null hypothesis:
+
+$$
+H_0:
+\beta_{\text{hispanic}}
+=
+\beta_{\text{other}}
+=
+\beta_{\text{white}}
+=0.
+$$
+
+The generalized Wald statistic is given by
+
+$$
+\boxed{
+W=
+\widehat{\boldsymbol{\beta}}^{\,T}
+\left[
+\widehat{\operatorname{Var}}
+(\widehat{\boldsymbol{\beta}})
+\right]^{-1}
+\widehat{\boldsymbol{\beta}}
+}
+$$
+
+Under the null hypothesis,
+
+$$
+W\overset{a}{\sim}\chi_q^2,
+$$
+
+where $q$ is the number of coefficients being tested
+simultaneously. In this example, $q=3$.
+
+Therefore, the decision to retain or remove a categorical
+covariate during backward selection must be based on
+its **joint Wald test p-value**, rather than individual
+coefficient p-values.
+
+:::
+
+### Implementation in R
+
+```{r}
+library(car)
+
+Anova(cox_model2, type = "II", test.statistic = "Wald")
+```
+
+
+::: {.callout-tip collapse="true"}
+## Interpretation of the output
+
+This function returns a table containing the following columns:
+
+| Column | Meaning |
+|---|---|
+| `Chisq` | Wald chi-square statistic |
+| `Df` | Degrees of freedom |
+| `Pr(>Chisq)` | p-value |
+
+The main advantage is that each covariate is associated
+with a **single overall p-value**, including categorical
+covariates with multiple coefficients.
+
+This allows us to assess the statistical significance
+of each covariate as a whole during backward selection.
+
+:::
+
+### Backward selection manually
+
+```{r}
+Anova(cox_model2, type = "II", test.statistic = "Wald")
+```
+
+
+For example, **suppose** that `gender` is the covariate
+with the largest p-value and that this p-value exceeds 0.05.
+
+We remove `gender` and refit the model:
+
+```{r}
+cox_model3 <- update(cox_model2, . ~ . - gender)
+
+Anova(cox_model3, type = "II", test.statistic = "Wald")
+```
+
+We then repeat the procedure by removing the covariate
+with the largest p-value in the updated model, provided
+that it exceeds 0.05.
+
+The procedure continues until all remaining covariates
+have p-values less than or equal to 0.05.
+
+
+### Automatic backward selection
+
+```{r}
+backward_wald <- function(model, alpha = 0.05) {
+
+  repeat {
+
+    if (length(attr(terms(model), "term.labels")) == 0) {
+      break
+    }
+
+    wald <- car::Anova(
+      model,
+      type = "II",
+      test.statistic = "Wald"
+    )
+
+    p_values <- wald[, "Pr(>Chisq)"]
+
+    if (max(p_values) <= alpha) {
+      break
+    }
+
+    variable <- rownames(wald)[which.max(p_values)]
+
+    cat("Removed:", variable,
+        "- p-value:", max(p_values), "\n")
+
+    model <- update(
+      model,
+      paste(". ~ . -", variable)
+    )
+  }
+
+  return(model)
+}
+```
+
+
+```{r}
+cox_final <- backward_wald(cox_model2)
+
+summary(cox_final)
+```
+
+
+```{r}
+formula(cox_final)
+```
+
+```{r}
+Anova(cox_final, type = "II", test.statistic = "Wald")
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
