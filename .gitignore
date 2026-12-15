@@ -30,3 +30,7 @@ data/
 
 # Cache 
 cache/
+
+# Quarto and knitr cache
+*_cache/
+.quarto/
