@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NGUYEN Duc Hoang Viet">
-<meta name="dcterms.date" content="2026-05-12">
+<meta name="dcterms.date" content="2026-12-12">
 
 <title>Welcome to Projet Survival and Longitudinal Data Analysis – Projet Survival Data Analysis</title>
 <style>
@@ -105,23 +105,23 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Accueil</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./chapters/Part1.qmd"> 
-<span class="menu-text">Exploration</span></a>
+    <a class="nav-link" href="./chapters/Part1.html"> 
+<span class="menu-text">Data Preparation</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./chapters/Part2.qmd"> 
-<span class="menu-text">Qualité et Préparation</span></a>
+    <a class="nav-link" href="./chapters/Part2.html"> 
+<span class="menu-text">EDA</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./chapters/Part3.qmd"> 
-<span class="menu-text">Modèles supervisés</span></a>
+    <a class="nav-link" href="./chapters/Part3.html"> 
+<span class="menu-text">Statistical Modelling</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./chapters/Part4.qmd"> 
-<span class="menu-text">Comparaison des modèles</span></a>
+    <a class="nav-link" href="./chapters/Part4.html"> 
+<span class="menu-text">Additional Analyses</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./chapters/Part5.qmd"> 
+    <a class="nav-link" href="./chapters/Part5.html"> 
 <span class="menu-text">Conclusion</span></a>
   </li>  
 </ul>
@@ -148,21 +148,12 @@ ul.task-list li input[type="checkbox"] {
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#project-structure" id="toc-project-structure" class="nav-link active" data-scroll-target="#project-structure">Project Structure</a></li>
-  <li><a href="#practical-labs" id="toc-practical-labs" class="nav-link" data-scroll-target="#practical-labs">Practical Labs</a></li>
-  </ul>
-</nav>
-    </div>
+    
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content column-page" id="quarto-document-content">
 
 <style>
   /* ==========================================
@@ -480,7 +471,7 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<div class="quarto-title-meta">
+<div class="quarto-title-meta column-page">
 
     <div>
     <div class="quarto-title-meta-heading">Author</div>
@@ -492,7 +483,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">05/12/2026</p>
+      <p class="date">12/12/2026</p>
     </div>
   </div>
   
@@ -504,54 +495,223 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<section id="project-structure" class="level1">
-<h1>Project Structure</h1>
-<ul>
-<li><a href="chapters/Part1.qmd">Part 1: Exploratory Data Analysis</a></li>
-<li><a href="chapters/Part2.qmd">Part 2: Data Quality and Preparation</a></li>
-<li><a href="chapters/Part3.qmd">Part 3: Statistical Modelling</a></li>
-<li><a href="chapters/Part4.qmd">Part 4: Model Comparison</a></li>
-<li><a href="chapters/Part5.qmd">Part 5: Conclusion</a></li>
-</ul>
+<div class="project-hero">
+
+  <div class="hero-content">
+
+    <div class="hero-eyebrow">
+      MASTER 2 DATA SCIENCE · UNIVERSITÉ PARIS-SACLAY
+    </div>
+
+    <h1 class="hero-title">
+      Survival Analysis in Critically Ill Patients
+    </h1>
+
+    <p class="hero-description">
+      Statistical modelling of survival outcomes and
+      prognostic factors using the SUPPORT2 dataset.
+    </p>
+
+    <div class="hero-authors">
+      NGUYEN Duc Hoang Viet
+    </div>
+
+    <div class="hero-university">
+      Master 2 — Data Science: Health, Insurance and Finance
+    </div>
+
+    <div class="hero-university">
+      Professor: Juhyun Park
+    </div>
+
+    <div class="hero-actions">
+
+      <a href="#project-structure" class="hero-btn hero-btn-primary">
+        <i class="bi bi-arrow-down-circle"></i>
+        Explore the project
+      </a>
+
+      <a href="rapport/Rapport.pdf" target="_blank" rel="noopener noreferrer" class="hero-btn hero-btn-outline">
+        <i class="bi bi-file-earmark-pdf"></i>
+        Full Report
+      </a>
+
+    </div>
+
+  </div>
+
+  <div class="hero-visual">
+
+    <svg viewbox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative survival curves">
+
+      <!-- Horizontal grid lines -->
+      <g stroke="#CBD5E1" stroke-width="1" stroke-dasharray="5 6">
+
+        <line x1="55" y1="40" x2="395" y2="40"></line>
+        <line x1="55" y1="95" x2="395" y2="95"></line>
+        <line x1="55" y1="150" x2="395" y2="150"></line>
+        <line x1="55" y1="205" x2="395" y2="205"></line>
+
+      </g>
+
+      <!-- Axes -->
+      <path d="M55 20 V260 H395" fill="none" stroke="#64748B" stroke-width="2"></path>
+
+      <!-- Survival curve 1 -->
+      <path d="M55 30 H100 V48 H145 V63 H190
+               V76 H225 V95 H270 V109 H315
+               V125 H350 V140 H395" fill="none" stroke="#2563EB" stroke-width="4"></path>
+
+      <!-- Survival curve 2 -->
+      <path d="M55 30 H78 V63 H118 V90 H155
+               V122 H190 V144 H245 V166
+               H300 V185 H345 V202 H395" fill="none" stroke="#0D9488" stroke-width="4"></path>
+
+      <!-- Survival curve 3 -->
+      <path d="M55 30 H72 V85 H100 V125 H140
+               V162 H190 V188 H235 V214
+               H300 V234 H395" fill="none" stroke="#94A3B8" stroke-width="4"></path>
+
+      <!-- Axis labels -->
+      <text x="225" y="289" text-anchor="middle" font-size="15" fill="#64748B">
+        Time
+      </text>
+
+      <text x="20" y="140" transform="rotate(-90 20 140)" text-anchor="middle" font-size="15" fill="#64748B">
+        Survival probability
+      </text>
+
+    </svg>
+
+    <div class="hero-visual-caption">
+      Illustrative survival curves
+    </div>
+
+  </div>
+
+</div>
+<section id="research-question" class="level2">
+<h2 class="anchored" data-anchor-id="research-question">Research Question</h2>
+<div class="research-question">
+<p><strong>Which patient characteristics are associated with survival, and how accurately can we predict individual survival outcomes in critically ill patients?</strong></p>
+</div>
+</section>
+<section id="project-structure" class="level2">
+<h2 class="anchored" data-anchor-id="project-structure">Project Structure</h2>
+<div class="project-grid compact-grid">
+
+  <a href="chapters/Part1.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-database"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Part 1: Data Understanding and Preparation</h3>
+      <p>Dataset description, missing data and preprocessing.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part2.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-bar-chart"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Part 2: Exploratory Data Analysis</h3>
+      <p>Descriptive statistics, distributions and correlations. Kaplan–Meier curves and log-rank tests</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part3.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-diagram-3"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Part 3: Statistical Modelling and analysis </h3>
+      <p>Cox models and Random Survival Forests.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part4.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-bar-chart-line"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Part 4: Model Evaluation and Comparison</h3>
+      <p>Predictive performance and model selection.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part5.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-clipboard-check"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Part 5: Discussion and Conclusion</h3>
+      <p>Main findings, limitations and future directions.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="rapport/Rapport.pdf" target="_blank" rel="noopener noreferrer" class="project-card report-card">
+    <div class="project-icon">
+      <i class="bi bi-file-earmark-pdf"></i>
+    </div>
+    <div class="project-card-content">
+      <h3 class="anchored">Full Project Report (PDF)</h3>
+      <p>Access the complete project report.</p>
+    </div>
+    <i class="bi bi-box-arrow-up-right card-arrow"></i>
+  </a>
+
+</div>
 </section>
 <section id="practical-labs" class="level1">
 <h1>Practical Labs</h1>
 <p>This section contains practical exercises and applications of survival and longitudinal data analysis methods using R.</p>
 <ul>
-<li><a href="labs/lab1.qmd">Lab 1: Parametric Modelling of Cabinet Duration</a></li>
-<li><a href="./chapters/TD_labs/Lap1.html">Lab 1</a></li>
-<li><a href="labs/lab3.qmd">Lab 3</a></li>
+<li><a href="./chapters/TD_labs/index.html">Practice Exercises</a></li>
 </ul>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Full Project Report
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The complete project report is available in PDF format and can be accessed using the link below:</p>
-<p><a href="rapport/Rapport.pdf" target="_blank" rel="noopener noreferrer" style="font-weight: bold; text-decoration: underline;">View Full Report (PDF)</a></p>
-</div>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Interactive Dashboard
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Explore the interactive dashboard by clicking on the preview below.</p>
-<p><a href="rapport/dashboard_survival.html" target="_blank" rel="noopener noreferrer"> <img src="rapport/dashboard_survival.png" alt="Survival Analysis Interactive Dashboard" style="max-width:100%; height:auto; border-radius:8px;"> </a></p>
-</div>
+<section id="dashboard-interactif" class="level2">
+<h2 class="anchored" data-anchor-id="dashboard-interactif">Dashboard interactif</h2>
+<div class="dashboard-card">
+
+  <div class="dashboard-header">
+
+    <div class="project-icon">
+      <i class="bi bi-speedometer2"></i>
+    </div>
+
+    <div>
+      <h3 class="anchored">Explorer le réseau Vélib'</h3>
+      <p>
+        Découvrez les données et les visualisations
+        à travers le dashboard interactif du projet.
+      </p>
+    </div>
+
+  </div>
+  
+  <a href="rapport/dashboard_velib.html" target="_blank" rel="noopener noreferrer" class="dashboard-preview">
+
+    <img src="rapport/darshboard_velib.png" alt="Aperçu du dashboard interactif Vélib'" loading="lazy">
+
+  </a>
+
+  <a href="rapport/dashboard_velib.html" target="_blank" rel="noopener noreferrer" class="hero-btn hero-btn-primary">
+
+    <i class="bi bi-speedometer2"></i>
+    Ouvrir le dashboard
+    <i class="bi bi-box-arrow-up-right"></i>
+
+  </a>
+
 </div>
 
 
+</section>
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->

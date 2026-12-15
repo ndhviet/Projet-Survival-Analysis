@@ -1,0 +1,399 @@
+---
+title: "Part IV: Additional Analyses"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-12"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+format: html
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+---
+
+
+# Loading the saved results
+
+```{r}
+library(dplyr)
+library(survival)
+library(ggplot2)
+library(riskRegression)
+
+variable_groups <- readRDS("data/variable_groups.rds")
+results <- readRDS("data/evaluation_results.rds")
+
+train_imp <- results$train_imp
+test_imp  <- results$test_imp
+times     <- results$times
+S_all     <- results$S_all
+ibs_all   <- results$ibs_all
+
+fitted_models <- readRDS("data/fitted_models.rds")
+
+rf_tuned <- fitted_models$RF_tuned
+```
+
+# Additional Model Evaluation
+
+The Brier score is complemented with three other criteria on the test sample:
+the concordance index, the time-dependent AUC and calibration. All use the
+survival predictions `S_all` of the three Cox models and the two forests.
+
+## Concordance Index
+
+Each patient is summarised by the expected survival time up to 1800 days
+(area under the predicted survival curve): the lower it is, the higher the risk.
+The C-index is the probability that, for two comparable patients, the one with
+the lower expected survival time dies first.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+w <- diff(c(0, times))   # widths of the time intervals
+
+cindex <- sapply(S_all, function(s) {
+  rmst <- as.vector(s %*% w)
+  d <- cbind(test_imp[, c("d.time", "death")], rmst = rmst)
+  unname(concordance(Surv(d.time, death) ~ rmst, data = d)$concordance)
+})
+cindex
+```
+
+## Time-dependent AUC
+
+The AUC at time t is the ability of a model to separate the patients who have
+died before t from those who are still alive.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+sc_auc <- Score(lapply(S_all, function(s) 1 - s),
+                formula = Surv(d.time, death) ~ 1, data = test_imp,
+                times = times, metrics = "auc", cens.model = "km")
+auc <- as.data.frame(sc_auc$AUC$score)
+```
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| fig-width: 8
+#| fig-height: 5
+ggplot(auc, aes(times, AUC, colour = model)) +
+  geom_line(linewidth = 0.8) +
+  labs(x = "Time (days)", y = "AUC (test sample)", colour = "Model") +
+  theme_minimal()
+```
+
+## Calibration at 6 Months
+
+Test patients are split into five groups of equal size according to their
+predicted probability of surviving 180 days. In each group, the predicted
+probability is compared with the Kaplan-Meier estimate.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+calibration <- function(s, t = 180) {
+  p <- s[, which(times == t)]
+  grp <- cut(p, quantile(p, 0:5 / 5), include.lowest = TRUE, labels = FALSE)
+  fit <- survfit(Surv(d.time, death) ~ grp, data = test_imp)
+  data.frame(predicted = tapply(p, grp, mean),
+             observed = summary(fit, times = t, extend = TRUE)$surv)
+}
+
+cal <- bind_rows(lapply(S_all[c("Linear", "Stratified", "RF_default")],
+                        calibration), .id = "model")
+```
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| fig-width: 6
+#| fig-height: 5
+ggplot(cal, aes(predicted, observed, colour = model)) +
+  geom_abline(linetype = 2) +
+  geom_line() + geom_point(size = 2) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "Predicted survival at 180 days",
+       y = "Observed (Kaplan-Meier) survival at 180 days",
+       colour = "Model") +
+  theme_minimal()
+```
+
+## Summary of Predictive Performance
+
+```{r}
+auc180 <- auc[auc$times == 180, ]
+summary_table <- data.frame(
+  Model = names(S_all),
+  IBS = round(ibs_all, 4),
+  C_index = round(cindex, 3),
+  AUC_6_months = round(auc180$AUC[match(names(S_all), auc180$model)], 3)
+)
+knitr::kable(summary_table, row.names = FALSE,
+             col.names = c("Model", "IBS", "C-index", "AUC at 6 months"))
+```
+
+
+# Alternative Analysis: Risk Stratification
+
+## Definition of Risk Groups
+
+Risk stratification aims to classify patients into groups with different predicted mortality risks. The default Random Survival Forest is used because its predictive performance is comparable to that of the tuned forest while requiring less computational effort for model fitting.
+
+::: {.callout-tip collapse="true" title="Risk Stratification"}
+
+For each patient $i$, the predicted probability of death within six months is defined as
+
+$$
+\widehat{R}_i(180)
+= 1 - \widehat{S}(180 \mid X_i).
+$$
+
+Based on the ranking of predicted mortality risks, patients in the test sample are divided into three groups:
+
+- **Low risk:** the lowest third of predicted risks.
+- **Medium risk:** the middle third of predicted risks.
+- **High risk:** the highest third of predicted risks.
+
+These groups are used to investigate whether the model can identify patients with different survival outcomes.
+
+:::
+
+### Patient Risk Classification
+
+```{r}
+risk_data <- test_imp
+
+risk_data$risk_180 <- 1 -
+  S_all[["RF_default"]][, which(times == 180)]
+
+risk_data$risk_group <- factor(
+  ntile(risk_data$risk_180, 3),
+  levels = 1:3,
+  labels = c("Low", "Medium", "High")
+)
+```
+
+### Summary of Predicted Risks
+
+The distribution of predicted mortality risks is summarised within each risk group.
+
+```{r}
+risk_summary <- risk_data |>
+  group_by(risk_group) |>
+  summarise(
+    N = n(),
+    Min_risk = min(risk_180),
+    Mean_risk = mean(risk_180),
+    Max_risk = max(risk_180),
+    .groups = "drop"
+  )
+
+knitr::kable(risk_summary, digits = 3)
+```
+
+## Survival Comparison across Risk Groups
+
+To assess the ability of the model to discriminate between patients with different prognoses, Kaplan–Meier survival curves are estimated for the three risk groups using the observed survival outcomes in the test sample.
+
+The log-rank test is used to assess whether the survival functions differ significantly across the groups.
+
+### Kaplan–Meier Curves and Log-rank Test
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+library(survminer)
+
+fit_risk <- survfit(
+  Surv(d.time, death) ~ risk_group,
+  data = risk_data
+)
+
+ggsurvplot(
+  fit_risk,
+  data = risk_data,
+  risk.table = TRUE,
+  pval = TRUE,
+  conf.int = TRUE,
+  palette = c("#2E8B57", "#E6A23C", "#C0392B"),
+  legend.title = "Risk group",
+  legend.labs = c("Low", "Medium", "High"),
+  xlab = "Time (days)",
+  ylab = "Survival probability",
+  break.time.by = 180,
+  ggtheme = theme_minimal()
+)
+```
+
+### Observed Survival at 6 Months
+
+The observed survival probabilities at six months are estimated using the Kaplan–Meier estimator, together with their 95% confidence intervals.
+
+```{r}
+km180 <- summary(fit_risk, times = 180)
+
+survival_summary <- data.frame(
+  Risk_group = sub("risk_group=", "", km180$strata),
+  Survival_180 = km180$surv,
+  Lower_CI = km180$lower,
+  Upper_CI = km180$upper
+)
+
+knitr::kable(survival_summary, digits = 3)
+```
+
+## Clinical Characteristics of Risk Groups
+
+To better understand the clinical profiles associated with different predicted mortality risks, numerical and categorical covariates are compared across the three risk groups.
+
+This analysis aims to identify patient characteristics associated with higher or lower predicted mortality risks.
+
+### Numerical Covariates
+
+The median of each numerical covariate is calculated within each risk group to identify differences in clinical and physiological characteristics.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+numerical_summary <- risk_data |>
+  group_by(risk_group) |>
+  summarise(
+    across(
+      all_of(variable_groups$num_covariates),
+      ~ median(.x, na.rm = TRUE)
+    ),
+    .groups = "drop"
+  ) |>
+  tidyr::pivot_longer(
+    cols = -risk_group,
+    names_to = "Variable",
+    values_to = "Median"
+  ) |>
+  tidyr::pivot_wider(
+    names_from = risk_group,
+    values_from = Median
+  )
+
+knitr::kable(numerical_summary, digits = 2)
+```
+
+### Categorical Covariates
+
+The distribution of categorical covariates is examined across the three risk groups. Percentages are calculated within each risk group to facilitate comparisons.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+categorical_summary <- bind_rows(
+  lapply(variable_groups$cat_covariates, function(v) {
+
+    risk_data |>
+      group_by(risk_group) |>
+      count(Category = .data[[v]]) |>
+      mutate(
+        Percentage = 100 * n / sum(n),
+        Variable = v,
+        Category = as.character(Category)
+      ) |>
+      ungroup() |>
+      select(Variable, Category, risk_group, Percentage)
+
+  })
+) |>
+  tidyr::pivot_wider(
+    names_from = risk_group,
+    values_from = Percentage,
+    values_fill = 0
+  )
+
+knitr::kable(categorical_summary, digits = 2)
+```
+
+## Model Interpretation
+
+### Variable Importance
+
+Variable importance from the tuned Random Survival Forest is examined to identify the covariates that contribute most to its predictive performance.
+
+Although risk stratification is based on the default forest, variable importance from the tuned forest provides complementary information about the relevance of individual predictors.
+
+```{r}
+vimp <- sort(rf_tuned$importance, decreasing = TRUE)
+
+importance_summary <- data.frame(
+  Variable = names(vimp),
+  Importance = as.numeric(vimp)
+)
+
+knitr::kable(importance_summary, digits = 4)
+```
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+ggplot(
+  head(importance_summary, 15),
+  aes(
+    x = reorder(Variable, Importance),
+    y = Importance
+  )
+) +
+  geom_col(fill = "#25466A") +
+  coord_flip() +
+  labs(
+    title = "Top 15 Important Covariates",
+    x = NULL,
+    y = "Variable Importance"
+  ) +
+  theme_minimal()
+```
+
+The differences in clinical characteristics across risk groups and the variable importance results provide complementary insights into patient prognostic profiles.
+
+However, these findings should not be interpreted as causal relationships. Furthermore, the risk groups are defined using the distribution of predicted risks in the test sample rather than clinically established thresholds.
+
+
+
+# Critical Analysis
+
+## Benefits
+
+**Use of all patients.** Multiple imputation allowed all 9,105 patients to be used, whereas a complete-case analysis retained only a small fraction of them.
+
+**Careful choice of covariates.** Variables with potential data leakage and existing prognostic scores were excluded to focus on information relevant to
+prediction at study entry.
+
+**Complementary models.** The Cox models provide interpretability through hazard ratios, while the Random Survival Forest does not require linear covariate effects or proportional hazards. All models were compared on the same test sample using several evaluation criteria.
+
+**Assessment of model assumptions.** Linearity and proportional hazards were assessed. Penalised splines, an interaction and stratification were introduced to improve model specification.
+
+## Limitations
+
+**Missing data.** MICE relies on the missing at random (MAR) assumption, which cannot be verified from the observed data alone. The imputed values of `pafi` differed slightly from the observed ones. Fitting the models on a single imputed dataset does not fully account for imputation uncertainty.
+
+**Proportional hazards.** Violations persist after stratification. Hazard ratios should therefore be interpreted with caution, and the stratified model does not provide a constant hazard ratio for disease class.
+
+**Predictive performance.** The C-index of all models is approximately 0.69, indicating moderate discrimination. Differences between models are small and are assessed using a single train-test split. Repeated splits or cross-validation would provide a better assessment of performance variability.
+
+**Data quality.** Some potentially implausible values were retained. Unknown categories may also reflect informative missingness.
+
+**Generalisability.** Patients were recruited between 1989 and 1994 in five American centres. Changes in medical practice and the absence of external validation limit the generalisability of the results.
+
+**Interpretability.** The Random Survival Forest is less directly interpretable than the Cox model. Variable importance does not directly quantify the direction or magnitude of covariate associations.
+
+**Association, not causation.** Hazard ratios and risk groups describe associations rather than causal relationships. Risk groups are based on predicted risk tertiles rather than clinically validated thresholds.
+
+
+

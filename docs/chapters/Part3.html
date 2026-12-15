@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NGUYEN Duc Hoang Viet">
+<meta name="dcterms.date" content="2026-12-12">
+
+<title>Part III: Statistical modelling and analysis – Projet Survival Data Analysis</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../assets/favicon-survival.svg" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-6a7427244e6a5091c74fbfe481251d30.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../assets/custom.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../assets/favicon-survival.svg" alt="Survival Analysis Logo" class="navbar-logo light-content">
+    <img src="../assets/favicon-survival.svg" alt="Survival Analysis Logo" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Projet Survival Data Analysis</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Accueil</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part1.html"> 
+<span class="menu-text">Data Preparation</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part2.html"> 
+<span class="menu-text">EDA</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../chapters/Part3.html" aria-current="page"> 
+<span class="menu-text">Statistical Modelling</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part4.html"> 
+<span class="menu-text">Additional Analyses</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part5.html"> 
+<span class="menu-text">Conclusion</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/ndhviet/Projet-Survival-Analysis" target="_blank"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://ndhviet.github.io/" target="_blank"> 
+<span class="menu-text">Viet’s Portfolio</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/hoang-viet1810/?isSelfProfile=false" target="_blank"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#loading-the-prepared-dataset" id="toc-loading-the-prepared-dataset" class="nav-link active" data-scroll-target="#loading-the-prepared-dataset"><span class="header-section-number">1</span> Loading the Prepared Dataset</a></li>
+  <li><a href="#train-and-test-partition" id="toc-train-and-test-partition" class="nav-link" data-scroll-target="#train-and-test-partition"><span class="header-section-number">2</span> Train and Test Partition</a></li>
+  <li><a href="#cox-model" id="toc-cox-model" class="nav-link" data-scroll-target="#cox-model"><span class="header-section-number">3</span> Cox model</a>
+  <ul class="collapse">
+  <li><a href="#model-1-linear-cox-proportional-hazards-model" id="toc-model-1-linear-cox-proportional-hazards-model" class="nav-link" data-scroll-target="#model-1-linear-cox-proportional-hazards-model"><span class="header-section-number">3.1</span> Model 1 Linear Cox Proportional Hazards Model</a>
+  <ul class="collapse">
+  <li><a href="#mixing-data-problem" id="toc-mixing-data-problem" class="nav-link" data-scroll-target="#mixing-data-problem"><span class="header-section-number">3.1.1</span> Mixing data problem</a></li>
+  <li><a href="#multiple-imputation" id="toc-multiple-imputation" class="nav-link" data-scroll-target="#multiple-imputation"><span class="header-section-number">3.1.2</span> Multiple Imputation</a></li>
+  <li><a href="#model-on-the-imputed-data" id="toc-model-on-the-imputed-data" class="nav-link" data-scroll-target="#model-on-the-imputed-data"><span class="header-section-number">3.1.3</span> Model on the Imputed Data</a></li>
+  </ul></li>
+  <li><a href="#model-2-cox-model-with-nonlinear-effects-and-interaction" id="toc-model-2-cox-model-with-nonlinear-effects-and-interaction" class="nav-link" data-scroll-target="#model-2-cox-model-with-nonlinear-effects-and-interaction"><span class="header-section-number">3.2</span> Model 2: Cox Model with Nonlinear Effects and Interaction</a>
+  <ul class="collapse">
+  <li><a href="#aicbic-criteria" id="toc-aicbic-criteria" class="nav-link" data-scroll-target="#aicbic-criteria"><span class="header-section-number">3.2.1</span> AIC/BIC criteria</a></li>
+  <li><a href="#schoenfeld-residuals" id="toc-schoenfeld-residuals" class="nav-link" data-scroll-target="#schoenfeld-residuals"><span class="header-section-number">3.2.2</span> Schoenfeld residuals</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#brier-score" id="toc-brier-score" class="nav-link" data-scroll-target="#brier-score"><span class="header-section-number">4</span> Brier Score</a>
+  <ul class="collapse">
+  <li><a href="#own-implementation" id="toc-own-implementation" class="nav-link" data-scroll-target="#own-implementation"><span class="header-section-number">4.1</span> Own Implementation</a></li>
+  </ul></li>
+  <li><a href="#survival-of-representative-patients" id="toc-survival-of-representative-patients" class="nav-link" data-scroll-target="#survival-of-representative-patients"><span class="header-section-number">5</span> Survival of Representative Patients</a>
+  <ul class="collapse">
+  <li><a href="#probability-of-surviving-beyond-6-months" id="toc-probability-of-surviving-beyond-6-months" class="nav-link" data-scroll-target="#probability-of-surviving-beyond-6-months"><span class="header-section-number">5.1</span> Probability of Surviving Beyond 6 Months</a></li>
+  <li><a href="#estimated-survival-functions" id="toc-estimated-survival-functions" class="nav-link" data-scroll-target="#estimated-survival-functions"><span class="header-section-number">5.2</span> Estimated Survival Functions</a></li>
+  </ul></li>
+  <li><a href="#conditional-survival-after-3-months" id="toc-conditional-survival-after-3-months" class="nav-link" data-scroll-target="#conditional-survival-after-3-months"><span class="header-section-number">6</span> Conditional Survival after 3 Months</a></li>
+  <li><a href="#random-survival-forest" id="toc-random-survival-forest" class="nav-link" data-scroll-target="#random-survival-forest"><span class="header-section-number">7</span> Random Survival Forest</a>
+  <ul class="collapse">
+  <li><a href="#forest-with-default-parameters" id="toc-forest-with-default-parameters" class="nav-link" data-scroll-target="#forest-with-default-parameters"><span class="header-section-number">7.1</span> Forest with Default Parameters</a></li>
+  <li><a href="#calibrated-forest" id="toc-calibrated-forest" class="nav-link" data-scroll-target="#calibrated-forest"><span class="header-section-number">7.2</span> Calibrated Forest</a></li>
+  <li><a href="#comparison-on-the-test-sample" id="toc-comparison-on-the-test-sample" class="nav-link" data-scroll-target="#comparison-on-the-test-sample"><span class="header-section-number">7.3</span> Comparison on the Test Sample</a></li>
+  <li><a href="#variable-importance" id="toc-variable-importance" class="nav-link" data-scroll-target="#variable-importance"><span class="header-section-number">7.4</span> Variable Importance</a></li>
+  <li><a href="#model-selection-and-personal-preference" id="toc-model-selection-and-personal-preference" class="nav-link" data-scroll-target="#model-selection-and-personal-preference"><span class="header-section-number">7.5</span> Model Selection and Personal Preference</a></li>
+  </ul></li>
+  <li><a href="#saving-the-results" id="toc-saving-the-results" class="nav-link" data-scroll-target="#saving-the-results"><span class="header-section-number">8</span> Saving the Results</a>
+  <ul class="collapse">
+  <li><a href="#saving-the-fitted-models" id="toc-saving-the-fitted-models" class="nav-link" data-scroll-target="#saving-the-fitted-models"><span class="header-section-number">8.1</span> Saving the Fitted Models</a></li>
+  <li><a href="#saving-the-evaluation-results" id="toc-saving-the-evaluation-results" class="nav-link" data-scroll-target="#saving-the-evaluation-results"><span class="header-section-number">8.2</span> Saving the Evaluation Results</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<style>
+  /* ==========================================
+     LOADING SCREEN - CLINICAL NAVY
+     ========================================== */
+
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    transition: opacity .8s ease, visibility .6s ease;
+  }
+
+  .loading-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* ==========================================
+     ANIMATED RINGS
+     ========================================== */
+
+  .ls-ring {
+    width: clamp(120px, 24vw, 170px);
+    height: clamp(120px, 24vw, 170px);
+    border-radius: 50%;
+    position: relative;
+    margin-bottom: 32px;
+  }
+
+  .ls-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 5px solid transparent;
+    border-top-color: #2563EB;
+    border-right-color: #93C5FD;
+    animation: lsSpin 1.1s linear infinite;
+  }
+
+  .ls-ring::after {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-bottom-color: #1E3A5F;
+    border-left-color: #0D9488;
+    animation: lsSpin .75s linear infinite reverse;
+  }
+
+  @keyframes lsSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ==========================================
+     MEDICAL HEART ICON
+     ========================================== */
+
+  .ls-ring-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 46%;
+    height: 46%;
+  }
+
+  .ls-ring-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ==========================================
+     AUTHOR NAME
+     ========================================== */
+
+  .ls-made {
+    font-size: clamp(18px, 4.4vw, 34px);
+    font-weight: 800;
+    letter-spacing: .05em;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488,
+      #1E3A5F
+    );
+
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    animation:
+      lsFadeIn .8s ease .1s both,
+      lsTextFlow 3s linear infinite;
+
+    margin-bottom: 10px;
+    text-align: center;
+    padding: 0 14px;
+    max-width: 94vw;
+  }
+
+  @keyframes lsTextFlow {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    100% {
+      background-position: 300% 50%;
+    }
+  }
+
+  /* ==========================================
+     PROJECT TITLE
+     ========================================== */
+
+  .ls-proj {
+    font-size: clamp(12px, 2.8vw, 17px);
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #334155;
+    margin-bottom: 28px;
+    animation: lsFadeIn .8s ease .25s both;
+    text-align: center;
+    padding: 0 14px;
+  }
+
+  @keyframes lsFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ==========================================
+     PROGRESS BAR
+     ========================================== */
+
+  .ls-bar-wrap {
+    width: clamp(180px, 40vw, 260px);
+    height: 3px;
+    background: #E2E8F0;
+    border-radius: 2px;
+    overflow: hidden;
+    animation: lsFadeIn .8s ease .35s both;
+  }
+
+  .ls-bar {
+    height: 100%;
+    width: 0%;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488
+    );
+
+    border-radius: 2px;
+    transition: width .12s linear;
+  }
+
+  /* Hide intro on subsequent pages */
+
+  html.ls-seen .loading-screen {
+    display: none !important;
+  }
+
+  /* Accessibility */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ls-ring::before,
+    .ls-ring::after,
+    .ls-made,
+    .ls-proj,
+    .ls-bar-wrap {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    var isReload = nav && nav.type === 'reload';
+
+    if (
+      sessionStorage.getItem('survivalIntroSeen') &&
+      !isReload
+    ) {
+      document.documentElement.classList.add('ls-seen');
+    } else {
+      sessionStorage.setItem('survivalIntroSeen', '1');
+    }
+  } catch (e) {}
+</script>
+
+<div class="loading-screen" id="loadingScreen">
+
+  <div class="ls-ring">
+
+    <div class="ls-ring-icon">
+
+      <svg viewbox="0 0 24 24" fill="none" stroke="#1E3A5F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Survival Analysis Logo">
+
+        <!-- Heart outline -->
+
+        <path d="
+          M20.84 4.61
+          a5.5 5.5 0 0 0 -7.78 0
+          L12 5.67
+          l-1.06 -1.06
+          a5.5 5.5 0 0 0 -7.78 7.78
+          l1.06 1.06
+          L12 21.23
+          l7.78 -7.78
+          1.06 -1.06
+          a5.5 5.5 0 0 0 0 -7.78
+          Z
+        "></path>
+
+        <!-- ECG heartbeat -->
+
+        <path d="M3 12 H7 L9 8 L12 16 L15 10 L17 12 H21" stroke="#2563EB"></path>
+
+      </svg>
+
+    </div>
+
+  </div>
+
+  <div class="ls-made">
+    NGUYEN DUC HOANG VIET
+  </div>
+
+  <div class="ls-proj">
+    Projet Survival Analysis
+  </div>
+
+  <div class="ls-bar-wrap">
+    <div class="ls-bar" id="loadingBar"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+
+  var bar = document.getElementById('loadingBar');
+  var screen = document.getElementById('loadingScreen');
+
+  if (!bar || !screen) return;
+
+  if (document.documentElement.classList.contains('ls-seen')) {
+    return;
+  }
+
+  var progress = 0;
+
+  var interval = setInterval(function () {
+
+    progress += Math.random() * 18;
+    progress = Math.min(progress, 90);
+
+    bar.style.width = progress + '%';
+
+  }, 90);
+
+  function finishLoading() {
+
+    clearInterval(interval);
+
+    bar.style.width = '100%';
+
+    setTimeout(function () {
+      screen.classList.add('fade-out');
+    }, 900);
+
+  }
+
+  if (document.readyState === 'complete') {
+    finishLoading();
+  } else {
+    window.addEventListener('load', finishLoading, {
+      once: true
+    });
+  }
+
+})();
+</script>
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Part III: Statistical modelling and analysis</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>NGUYEN Duc Hoang Viet </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">12/12/2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="loading-the-prepared-dataset" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Loading the Prepared Dataset</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(forcats)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>df_surv <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/df_surv.rds"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>variable_groups <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/variable_groups.rds"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Missing income and race are kept as a separate category</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>df_model <span class="ot">&lt;-</span> df_surv <span class="sc">|&gt;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(income, race),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span> <span class="fu">fct_na_value_to_level</span>(.x, <span class="st">"unknown"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">race =</span> <span class="fu">relevel</span>(race, <span class="at">ref =</span> <span class="st">"white"</span>),</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>         <span class="at">ca   =</span> <span class="fu">relevel</span>(ca, <span class="at">ref =</span> <span class="st">"no"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="train-and-test-partition" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Train and Test Partition</h1>
+<p>The data are split into a training sample (75%) and a test sample (25%), stratified on the event indicator <code>death</code>.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>index <span class="ot">&lt;-</span> <span class="fu">createDataPartition</span>(<span class="fu">factor</span>(df_model<span class="sc">$</span>death), <span class="at">p =</span> <span class="fl">0.75</span>, <span class="at">list =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> df_model[index, ]</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>test  <span class="ot">&lt;-</span> df_model[<span class="sc">-</span>index, ]</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>split_summary <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Full =</span> df_model, <span class="at">Train =</span> train, <span class="at">Test =</span> test, <span class="at">.id =</span> <span class="st">"Sample"</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Sample) <span class="sc">|&gt;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">N =</span> <span class="fu">n</span>(),</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            <span class="at">Deaths =</span> <span class="fu">sum</span>(death <span class="sc">==</span> <span class="dv">1</span>),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>            <span class="at">Censored =</span> <span class="fu">sum</span>(death <span class="sc">==</span> <span class="dv">0</span>),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="at">Censoring_rate =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(death <span class="sc">==</span> <span class="dv">0</span>), <span class="dv">2</span>))</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(split_summary,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Censoring rate in each sample (%)."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Censoring rate in each sample (%).</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Sample</th>
+<th style="text-align: right;">N</th>
+<th style="text-align: right;">Deaths</th>
+<th style="text-align: right;">Censored</th>
+<th style="text-align: right;">Censoring_rate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Full</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">6201</td>
+<td style="text-align: right;">2904</td>
+<td style="text-align: right;">31.89</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Test</td>
+<td style="text-align: right;">2276</td>
+<td style="text-align: right;">1550</td>
+<td style="text-align: right;">726</td>
+<td style="text-align: right;">31.90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Train</td>
+<td style="text-align: right;">6829</td>
+<td style="text-align: right;">4651</td>
+<td style="text-align: right;">2178</td>
+<td style="text-align: right;">31.89</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The censoring rate is almost identical in the three samples, so the stratification on <code>death</code> is satisfactory. The test sample is set aside and used only to evaluate the models.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(train, <span class="st">"data/train.rds"</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(test, <span class="st">"data/test.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="cox-model" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Cox model</h1>
+<section id="model-1-linear-cox-proportional-hazards-model" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="model-1-linear-cox-proportional-hazards-model"><span class="header-section-number">3.1</span> Model 1 Linear Cox Proportional Hazards Model</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Model 1: Linear Cox Proportional Hazards Model">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Model 1: Linear Cox Proportional Hazards Model
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The Cox model specifies the hazard function as</p>
+<p><span class="math display">\[
+\lambda(t \mid X) = \lambda_0(t)\exp(X^\top \beta).
+\]</span></p>
+<p>In this project,</p>
+<p><span class="math display">\[
+\lambda(t \mid X) = \lambda_0(t)\exp(\beta_1\,\text{age}
++ \beta_2\,\text{num.co} + \cdots),
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(\lambda_0(t)\)</span> is the baseline hazard function;</li>
+<li><span class="math inline">\(X\)</span> is the vector of covariates of a patient;</li>
+<li><span class="math inline">\(\beta\)</span> is the vector of coefficients, estimated by maximising the partial likelihood;</li>
+<li><span class="math inline">\(e^{\beta_j}\)</span> is the hazard ratio associated with a one-unit increase in covariate <span class="math inline">\(X_j\)</span>, all other covariates being held fixed. For a categorical covariate, it compares a category with the reference category.</li>
+</ul>
+</div>
+</div>
+</div>
+<section id="mixing-data-problem" class="level3" data-number="3.1.1">
+<h3 data-number="3.1.1" class="anchored" data-anchor-id="mixing-data-problem"><span class="header-section-number">3.1.1</span> Mixing data problem</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>train_data <span class="ot">&lt;-</span> train</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>survival_vars <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>survival_vars</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>covariates <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>covariates</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>cox_linear <span class="ot">&lt;-</span> <span class="fu">coxph</span>(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> .,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train_data[, <span class="fu">c</span>(survival_vars, covariates)],</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>cox_linear<span class="sc">$</span>n  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1140</code></pre>
+</div>
+</div>
+<p>Only 1,140 of the 6,829 training patients (16.7%) are used, with 680 deaths, because <code>coxph</code> removes every patient with at least one missing covariate. Such a complete-case analysis loses a lot of information and may be biased if data are not missing completely at random. Missing values are therefore imputed with MICE, assuming they are missing at random (MAR).</p>
+</section>
+<section id="multiple-imputation" class="level3" data-number="3.1.2">
+<h3 data-number="3.1.2" class="anchored" data-anchor-id="multiple-imputation"><span class="header-section-number">3.1.2</span> Multiple Imputation</h3>
+<p>Missing numerical values are imputed with <code>mice</code>. The imputation models are estimated on the training sample only (<code>ignore</code>). The event indicator and the Nelson-Aalen cumulative hazard help to impute the training data; they are hidden for the test sample to avoid data leakage.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mice)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>n_train <span class="ot">&lt;-</span> <span class="fu">nrow</span>(train)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>is_test <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>), <span class="fu">c</span>(n_train, <span class="fu">nrow</span>(test)))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>full <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(train, test)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>full<span class="sc">$</span>H <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">nelsonaalen</span>(train, d.time, death), <span class="fu">rep</span>(<span class="cn">NA</span>, <span class="fu">nrow</span>(test)))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>full<span class="sc">$</span>death[is_test] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>pred <span class="ot">&lt;-</span> <span class="fu">make.predictorMatrix</span>(full)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>pred[, <span class="st">"d.time"</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>meth <span class="ot">&lt;-</span> <span class="fu">make.method</span>(full)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>meth[<span class="st">"d.time"</span>] <span class="ot">&lt;-</span> <span class="st">""</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>imp <span class="ot">&lt;-</span> <span class="fu">mice</span>(full, <span class="at">m =</span> <span class="dv">5</span>, <span class="at">maxit =</span> <span class="dv">10</span>, <span class="at">predictorMatrix =</span> pred, <span class="at">method =</span> meth,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            <span class="at">ignore =</span> is_test, <span class="at">seed =</span> <span class="dv">123</span>, <span class="at">printFlag =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="co"># i-th completed training or test sample, with the true outcomes</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>get_data <span class="ot">&lt;-</span> <span class="cf">function</span>(i, sample) {</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">complete</span>(imp, i)</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>death <span class="ot">&lt;-</span> <span class="fu">c</span>(train<span class="sc">$</span>death, test<span class="sc">$</span>death)</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>H <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (sample <span class="sc">==</span> <span class="st">"train"</span>) d[<span class="sc">!</span>is_test, ] <span class="cf">else</span> d[is_test, ]</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>train_imp <span class="ot">&lt;-</span> <span class="fu">get_data</span>(<span class="dv">1</span>, <span class="st">"train"</span>)</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>test_imp  <span class="ot">&lt;-</span> <span class="fu">get_data</span>(<span class="dv">1</span>, <span class="st">"test"</span>)</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(train_imp))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>  d.time    death      age   num.co      edu    scoma     hday   meanbp 
+       0        0        0        0        0        0        0        0 
+    wblc      hrt     resp     temp     pafi      alb     bili     crea 
+       0        0        0        0        0        0        0        0 
+     sod       ph  glucose      bun    urine    adlsc      sex  dzclass 
+       0        0        0        0        0        0        0        0 
+  income     race diabetes dementia       ca 
+       0        0        0        0        0 </code></pre>
+</div>
+</div>
+<p>After multiple imputation with MICE, no missing values remain in the training sample, so all training patients can be used to fit the Cox model.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">densityplot</span>(imp, <span class="sc">~</span> alb <span class="sc">+</span> pafi <span class="sc">+</span> bili <span class="sc">+</span> urine)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The density plots compare the observed values (blue) with the values from the five imputations (red). For <code>alb</code>, <code>bili</code> and <code>urine</code>, the two distributions are very similar, and the five imputations agree closely. For <code>pafi</code>, the imputed values are shifted towards higher values. A possible explanation is that blood gas measurements were less often performed in patients with better oxygenation. Such a difference is compatible with the MAR assumption, but the plot cannot verify it, so results involving <code>pafi</code> should be interpreted with caution.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(df_surv<span class="sc">$</span>alb <span class="sc">&gt;</span> <span class="dv">7</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(df_surv<span class="sc">$</span>alb, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] 29.000000 10.898438  8.599609  6.299805  6.000000  5.799805  5.699219
+ [8]  5.699219  5.599609  5.500000</code></pre>
+</div>
+</div>
+<p>Three patients have serum albumin values above 7 g/dL (up to 29 g/dL), which are probably recording errors. They were kept in the analysis, as they concern very few patients.</p>
+</section>
+<section id="model-on-the-imputed-data" class="level3" data-number="3.1.3">
+<h3 data-number="3.1.3" class="anchored" data-anchor-id="model-on-the-imputed-data"><span class="header-section-number">3.1.3</span> Model on the Imputed Data</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>f1 <span class="ot">&lt;-</span> <span class="fu">reformulate</span>(variable_groups<span class="sc">$</span>covariates,</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                  <span class="at">response =</span> <span class="st">"Surv(d.time, death)"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>cox1 <span class="ot">&lt;-</span> <span class="fu">coxph</span>(f1, <span class="at">data =</span> train_imp, <span class="at">x =</span> <span class="cn">TRUE</span>, <span class="at">y =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>cox1<span class="sc">$</span>n</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6829</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(cox1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+coxph(formula = f1, data = train_imp, x = TRUE, y = TRUE)
+
+  n= 6829, number of events= 4651 
+
+                                coef  exp(coef)   se(coef)      z Pr(&gt;|z|)    
+age                        1.413e-02  1.014e+00  1.108e-03 12.758  &lt; 2e-16 ***
+num.co                     8.326e-02  1.087e+00  1.431e-02  5.819 5.92e-09 ***
+edu                       -2.978e-03  9.970e-01  4.832e-03 -0.616  0.53762    
+scoma                      1.492e-02  1.015e+00  7.190e-04 20.746  &lt; 2e-16 ***
+hday                       1.462e-02  1.015e+00  1.544e-03  9.469  &lt; 2e-16 ***
+meanbp                    -2.561e-03  9.974e-01  5.904e-04 -4.337 1.44e-05 ***
+wblc                       1.548e-03  1.002e+00  1.660e-03  0.932  0.35127    
+hrt                        2.612e-03  1.003e+00  5.407e-04  4.830 1.37e-06 ***
+resp                       8.494e-04  1.001e+00  1.600e-03  0.531  0.59544    
+temp                      -2.436e-02  9.759e-01  1.304e-02 -1.868  0.06172 .  
+pafi                      -1.165e-04  9.999e-01  1.415e-04 -0.823  0.41044    
+alb                       -2.338e-02  9.769e-01  1.828e-02 -1.279  0.20087    
+bili                       1.236e-02  1.012e+00  2.890e-03  4.276 1.90e-05 ***
+crea                       5.261e-03  1.005e+00  1.182e-02  0.445  0.65616    
+sod                       -8.387e-03  9.916e-01  2.577e-03 -3.254  0.00114 ** 
+ph                        -2.625e-01  7.692e-01  1.935e-01 -1.356  0.17500    
+glucose                   -1.828e-04  9.998e-01  1.709e-04 -1.070  0.28483    
+bun                        1.336e-03  1.001e+00  7.914e-04  1.688  0.09148 .  
+urine                      9.232e-06  1.000e+00  1.102e-05  0.838  0.40207    
+adlsc                      8.436e-02  1.088e+00  7.546e-03 11.179  &lt; 2e-16 ***
+sexmale                    1.521e-01  1.164e+00  3.044e-02  4.998 5.80e-07 ***
+dzclassCancer              4.431e-02  1.045e+00  6.961e-02  0.637  0.52441    
+dzclassComa                3.272e-01  1.387e+00  6.712e-02  4.874 1.09e-06 ***
+dzclassCOPD/CHF/Cirrhosis -1.268e-01  8.809e-01  4.452e-02 -2.848  0.00439 ** 
+income$11-$25k            -8.293e-02  9.204e-01  4.604e-02 -1.801  0.07168 .  
+income$25-$50k            -7.309e-02  9.295e-01  5.497e-02 -1.330  0.18361    
+income&gt;$50k               -1.116e-01  8.944e-01  6.638e-02 -1.681  0.09281 .  
+incomeunknown             -1.121e-02  9.889e-01  3.865e-02 -0.290  0.77188    
+raceasian                  2.403e-01  1.272e+00  1.607e-01  1.495  0.13487    
+raceblack                 -5.553e-02  9.460e-01  4.418e-02 -1.257  0.20879    
+racehispanic              -1.116e-01  8.944e-01  8.845e-02 -1.262  0.20693    
+raceother                  8.143e-02  1.085e+00  1.340e-01  0.608  0.54325    
+raceunknown                1.833e-01  1.201e+00  2.035e-01  0.901  0.36783    
+diabetes1                 -5.897e-02  9.427e-01  4.180e-02 -1.411  0.15828    
+dementia1                 -1.387e-01  8.705e-01  8.334e-02 -1.664  0.09608 .  
+cametastatic               8.780e-01  2.406e+00  6.331e-02 13.868  &lt; 2e-16 ***
+cayes                      3.195e-01  1.376e+00  4.485e-02  7.124 1.05e-12 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+                          exp(coef) exp(-coef) lower .95 upper .95
+age                          1.0142     0.9860    1.0120    1.0164
+num.co                       1.0868     0.9201    1.0568    1.1177
+edu                          0.9970     1.0030    0.9876    1.0065
+scoma                        1.0150     0.9852    1.0136    1.0165
+hday                         1.0147     0.9855    1.0117    1.0178
+meanbp                       0.9974     1.0026    0.9963    0.9986
+wblc                         1.0015     0.9985    0.9983    1.0048
+hrt                          1.0026     0.9974    1.0016    1.0037
+resp                         1.0008     0.9992    0.9977    1.0040
+temp                         0.9759     1.0247    0.9513    1.0012
+pafi                         0.9999     1.0001    0.9996    1.0002
+alb                          0.9769     1.0237    0.9425    1.0125
+bili                         1.0124     0.9877    1.0067    1.0182
+crea                         1.0053     0.9948    0.9823    1.0288
+sod                          0.9916     1.0084    0.9867    0.9967
+ph                           0.7692     1.3001    0.5264    1.1239
+glucose                      0.9998     1.0002    0.9995    1.0002
+bun                          1.0013     0.9987    0.9998    1.0029
+urine                        1.0000     1.0000    1.0000    1.0000
+adlsc                        1.0880     0.9191    1.0720    1.1042
+sexmale                      1.1643     0.8589    1.0969    1.2359
+dzclassCancer                1.0453     0.9567    0.9120    1.1981
+dzclassComa                  1.3870     0.7210    1.2160    1.5820
+dzclassCOPD/CHF/Cirrhosis    0.8809     1.1352    0.8073    0.9612
+income$11-$25k               0.9204     1.0865    0.8410    1.0073
+income$25-$50k               0.9295     1.0758    0.8346    1.0352
+income&gt;$50k                  0.8944     1.1180    0.7853    1.0187
+incomeunknown                0.9889     1.0113    0.9167    1.0667
+raceasian                    1.2716     0.7864    0.9280    1.7424
+raceblack                    0.9460     1.0571    0.8675    1.0316
+racehispanic                 0.8944     1.1181    0.7520    1.0637
+raceother                    1.0848     0.9218    0.8343    1.4106
+raceunknown                  1.2012     0.8325    0.8060    1.7900
+diabetes1                    0.9427     1.0607    0.8686    1.0232
+dementia1                    0.8705     1.1488    0.7393    1.0250
+cametastatic                 2.4062     0.4156    2.1254    2.7241
+cayes                        1.3765     0.7265    1.2606    1.5029
+
+Concordance= 0.684  (se = 0.004 )
+Likelihood ratio test= 1764  on 37 df,   p=&lt;2e-16
+Wald test            = 1968  on 37 df,   p=&lt;2e-16
+Score (logrank) test = 2050  on 37 df,   p=&lt;2e-16</code></pre>
+</div>
+</div>
+<p>The model is fitted on 6,829 patients (4,651 deaths). The global tests are highly significant and the concordance is 0.684, a moderate discrimination.</p>
+<ul>
+<li><strong>Cancer</strong> has the largest effect: metastatic cancer (HR = 2.41) and non-metastatic cancer (HR = 1.38) increase the hazard compared with no cancer.in</li>
+<li><strong>Severity and general condition:</strong> higher age, coma score, number of comorbidities, ADL score (more dependency) and hospital day at enrolment are associated with a higher hazard.</li>
+<li><strong>Physiology:</strong> higher heart rate and bilirubin increase the hazard, while higher mean blood pressure and sodium decrease it.</li>
+<li><strong>Disease class and sex:</strong> compared with ARF/MOSF, the hazard is higher for Coma and lower for COPD/CHF/Cirrhosis. Men have a higher hazard than women.</li>
+<li>Income, race, diabetes and dementia are not significant at the 5% level after adjustment.</li>
+</ul>
+<p>Compared with the complete-case analysis (1,140 patients), standard errors are much smaller and mean blood pressure, heart rate, bilirubin, sodium and the Coma class become significant, while creatinine is no longer significant. These results are provisional until the proportional hazards and linearity assumptionsare checked, and they rely on a single imputed dataset.</p>
+</section>
+</section>
+<section id="model-2-cox-model-with-nonlinear-effects-and-interaction" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="model-2-cox-model-with-nonlinear-effects-and-interaction"><span class="header-section-number">3.2</span> Model 2: Cox Model with Nonlinear Effects and Interaction</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Cox model assumptions and martingale residuals">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Cox model assumptions and martingale residuals
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The key assumptions of the Cox model</p>
+<p><span class="math display">\[
+\lambda^\star(t) = \lambda_0^\star(t)\exp\left(X(t)^\top\beta^\star\right)
+= \lambda_0^\star(t)\exp\left(\sum_{j=1}^{p} X^j(t)\,\beta_j^\star\right)
+\]</span></p>
+<p>are:</p>
+<ul>
+<li><span class="math inline">\(\beta^\star\)</span> is time-independent;</li>
+<li>each covariate has a linear effect (in the exponential).</li>
+</ul>
+<p>They might be too strong and need to be tested, at least graphically. Possible extensions are:</p>
+<ul>
+<li>to introduce time-dependent coefficients <span class="math inline">\(\beta^\star(t)\)</span>;</li>
+<li>to replace the term <span class="math inline">\(X^j\beta_j^\star\)</span> by <span class="math inline">\(f_j(X^j)\)</span>, where <span class="math inline">\(f_j\)</span> is a smooth function.</li>
+</ul>
+<p><strong>Martingale residuals.</strong> Since</p>
+<p><span class="math display">\[
+E\left[N_i(\infty)\right] = E\left[\int_0^\infty Y_i(t)\,\lambda_0^\star(t)
+\exp\left(X_i(t)^\top\beta^\star\right)dt\right],
+\]</span></p>
+<p>the martingale residuals are defined as</p>
+<p><span class="math display">\[
+N_i(\infty) - \int_0^\infty Y_i(t)\exp\left(X_i(t)^\top\hat{\beta}\right)
+\hat{\lambda}_0(t,\hat{\beta})\,dt.
+\]</span></p>
+<p>To check whether a covariate has a linear effect, we plot the martingale residuals against its values. This only makes sense for continuous covariates.</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survminer)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggcoxfunctional</span>(<span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> age <span class="sc">+</span> meanbp <span class="sc">+</span> hrt <span class="sc">+</span> resp,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> train_imp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggcoxfunctional</span>(<span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> temp <span class="sc">+</span> wblc <span class="sc">+</span> sod <span class="sc">+</span> ph,</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> train_imp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-9-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The martingale residual plots suggest that the effect of age is approximately linear, whereas mean blood pressure, heart rate, respiratory rate, temperature, white blood cell count, sodium and pH show nonlinear, mostly U-shaped, patterns: both low and high values are associated with a higher risk. These variables are therefore modelled with penalised splines in Model 2. The plots are univariate(null model), so the effects are confirmed with the nonlinear tests in Model 2.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Model Specification
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Model 1: Linear Cox Model</strong></p>
+<p><span class="math display">\[
+\lambda(t\mid X)=\lambda_0(t)\exp\left(
+\beta_1 age+\beta_2 meanbp+\beta_3 hrt+\cdots
+\right)
+\]</span></p>
+<p><strong>Model 2: Cox Model with Nonlinear Effects</strong></p>
+<p><span class="math display">\[
+\begin{aligned}
+\lambda(t \mid X) = \lambda_0(t)\exp\big(\,
+&amp; \beta_1\,\text{age} + \beta_2\,\text{hrt} + \beta_3\,\text{resp} \\
+&amp; + f_1(\text{meanbp}) + f_2(\text{temp}) + f_3(\text{wblc}) \\
+&amp; + f_4(\text{sod}) + f_5(\text{ph}) \\
+&amp; + \sum_{g} \gamma_g\,\text{scoma} \times \mathbf{1}\{\text{dzclass} = g\}
++ \cdots \big)
+\end{aligned}
+\]</span></p>
+<p>where <span class="math inline">\(f_1, \ldots, f_5\)</span> are smooth functions estimated by penalised splines, <span class="math inline">\(g\)</span> runs over the Cancer, Coma and COPD/CHF/Cirrhosis classes (ARF/MOSF is the reference), and <span class="math inline">\(\cdots\)</span> denotes the other covariates, entered linearly.</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>cox2 <span class="ot">&lt;-</span> <span class="fu">coxph</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">update</span>(f1, . <span class="sc">~</span> . <span class="sc">-</span> meanbp <span class="sc">-</span> temp <span class="sc">-</span> wblc <span class="sc">-</span> sod <span class="sc">-</span> ph</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>           <span class="sc">+</span> <span class="fu">pspline</span>(meanbp) <span class="sc">+</span> <span class="fu">pspline</span>(temp) <span class="sc">+</span> <span class="fu">pspline</span>(wblc)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>           <span class="sc">+</span> <span class="fu">pspline</span>(sod) <span class="sc">+</span> <span class="fu">pspline</span>(ph) <span class="sc">+</span> scoma<span class="sc">:</span>dzclass),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> train_imp, <span class="at">x =</span> <span class="cn">TRUE</span>, <span class="at">y =</span> <span class="cn">TRUE</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>cox2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+coxph(formula = update(f1, . ~ . - meanbp - temp - wblc - sod - 
+    ph + pspline(meanbp) + pspline(temp) + pspline(wblc) + pspline(sod) + 
+    pspline(ph) + scoma:dzclass), data = train_imp, x = TRUE, 
+    y = TRUE)
+
+                               coef  se(coef)       se2     Chisq   DF       p
+age                        1.41e-02  1.11e-03  1.11e-03  1.63e+02 1.00 &lt; 2e-16
+num.co                     8.29e-02  1.45e-02  1.44e-02  3.29e+01 1.00 9.6e-09
+edu                       -1.92e-03  4.84e-03  4.83e-03  1.58e-01 1.00 0.69073
+scoma                      1.28e-02  9.10e-04  9.07e-04  1.99e+02 1.00 &lt; 2e-16
+hday                       1.53e-02  1.55e-03  1.55e-03  9.73e+01 1.00 &lt; 2e-16
+hrt                        1.83e-03  5.47e-04  5.46e-04  1.11e+01 1.00 0.00084
+resp                       8.56e-04  1.60e-03  1.59e-03  2.88e-01 1.00 0.59149
+pafi                      -8.44e-05  1.43e-04  1.42e-04  3.50e-01 1.00 0.55396
+alb                       -1.07e-02  1.80e-02  1.80e-02  3.55e-01 1.00 0.55152
+bili                       1.25e-02  2.93e-03  2.93e-03  1.81e+01 1.00 2.1e-05
+crea                       9.41e-04  1.19e-02  1.19e-02  6.21e-03 1.00 0.93717
+glucose                   -2.22e-04  1.72e-04  1.72e-04  1.67e+00 1.00 0.19687
+bun                        9.00e-04  8.00e-04  7.98e-04  1.27e+00 1.00 0.26065
+urine                      1.03e-05  1.10e-05  1.10e-05  8.73e-01 1.00 0.35002
+adlsc                      8.94e-02  7.61e-03  7.60e-03  1.38e+02 1.00 &lt; 2e-16
+sexmale                    1.45e-01  3.05e-02  3.05e-02  2.26e+01 1.00 2.0e-06
+dzclassCancer              1.36e-02  7.05e-02  7.04e-02  3.73e-02 1.00 0.84677
+dzclassComa               -9.80e-02  1.34e-01  1.33e-01  5.36e-01 1.00 0.46391
+dzclassCOPD/CHF/Cirrhosis -1.39e-01  4.73e-02  4.72e-02  8.64e+00 1.00 0.00329
+income$11-$25k            -7.59e-02  4.62e-02  4.61e-02  2.71e+00 1.00 0.09986
+income$25-$50k            -8.07e-02  5.52e-02  5.52e-02  2.14e+00 1.00 0.14383
+income&gt;$50k               -1.11e-01  6.65e-02  6.65e-02  2.76e+00 1.00 0.09660
+incomeunknown             -1.01e-02  3.87e-02  3.87e-02  6.83e-02 1.00 0.79377
+raceasian                  2.43e-01  1.61e-01  1.61e-01  2.28e+00 1.00 0.13136
+raceblack                 -4.81e-02  4.43e-02  4.43e-02  1.18e+00 1.00 0.27765
+racehispanic              -1.43e-01  8.86e-02  8.86e-02  2.60e+00 1.00 0.10663
+raceother                  1.88e-02  1.35e-01  1.35e-01  1.93e-02 1.00 0.88962
+raceunknown                2.01e-01  2.04e-01  2.04e-01  9.74e-01 1.00 0.32359
+diabetes1                 -4.89e-02  4.19e-02  4.19e-02  1.36e+00 1.00 0.24388
+dementia1                 -1.28e-01  8.34e-02  8.34e-02  2.36e+00 1.00 0.12427
+cametastatic               8.83e-01  6.34e-02  6.34e-02  1.94e+02 1.00 &lt; 2e-16
+cayes                      3.11e-01  4.52e-02  4.51e-02  4.73e+01 1.00 6.1e-12
+pspline(meanbp), linear   -2.30e-03  5.71e-04  5.70e-04  1.62e+01 1.00 5.6e-05
+pspline(meanbp), nonlin                                  4.15e+01 3.04 5.6e-09
+pspline(temp), linear     -2.45e-02  1.28e-02  1.28e-02  3.68e+00 1.00 0.05503
+pspline(temp), nonlin                                    1.48e+01 3.04 0.00212
+pspline(wblc), linear      1.84e-03  1.71e-03  1.68e-03  1.16e+00 1.00 0.28090
+pspline(wblc), nonlin                                    1.57e+01 3.03 0.00133
+pspline(sod), linear      -8.76e-03  2.49e-03  2.49e-03  1.23e+01 1.00 0.00044
+pspline(sod), nonlin                                     9.58e+00 3.02 0.02294
+pspline(ph), linear       -1.92e-01  1.88e-01  1.88e-01  1.04e+00 1.00 0.30768
+pspline(ph), nonlin                                      8.98e+00 3.03 0.03031
+scoma:dzclassCancer        9.44e-03  3.73e-03  3.73e-03  6.40e+00 1.00 0.01140
+scoma:dzclassComa          8.03e-03  1.98e-03  1.97e-03  1.65e+01 1.00 4.9e-05
+scoma:dzclassCOPD/CHF/Cir  1.82e-03  2.18e-03  2.18e-03  6.93e-01 1.00 0.40509
+
+Iterations: 7 outer, 23 Newton-Raphson
+     Theta= 0.976 
+     Theta= 0.976 
+     Theta= 0.95 
+     Theta= 0.95 
+     Theta= 0.955 
+Degrees of freedom for terms= 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 4 5 1 1 2 4 4 4 4 4 3 
+Likelihood ratio test=1894  on 55.1 df, p=&lt;2e-16
+n= 6829, number of events= 4651 </code></pre>
+</div>
+</div>
+<section id="aicbic-criteria" class="level3" data-number="3.2.1">
+<h3 data-number="3.2.1" class="anchored" data-anchor-id="aicbic-criteria"><span class="header-section-number">3.2.1</span> AIC/BIC criteria</h3>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>AIC/BIC Criteria
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For the Cox model, the AIC and BIC criteria are defined as</p>
+<p><span class="math display">\[
+\mathrm{AIC}(\beta)
+= -2\ell_n^P(\beta) + \frac{2|\beta|_0}{n},
+\]</span></p>
+<p><span class="math display">\[
+\mathrm{BIC}(\beta)
+= -2\ell_n^P(\beta) + \frac{\log(n)|\beta|_0}{n},
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(\ell_n^P(\beta)\)</span> is the normalized log-partial likelihood;</li>
+<li><span class="math inline">\(|\beta|_0\)</span> is the number of non-zero regression coefficients;</li>
+<li><span class="math inline">\(n\)</span> is the sample size.</li>
+</ul>
+<p>The preferred model is the one that minimizes the AIC or BIC criterion.</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">AIC</span>(cox1, cox2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>           df      AIC
+cox1 37.00000 75336.38
+cox2 55.07251 75243.10</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">BIC</span>(cox1, cox2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>           df      BIC
+cox1 37.00000 75574.84
+cox2 55.07251 75598.04</code></pre>
+</div>
+</div>
+<p>Model 2 has a lower AIC than Model 1 (75243 vs 75336), which indicates a better fit. Its BIC is slightly higher (75598 vs 75575), because BIC penalises the additional degrees of freedom more strongly. We keep Model 2, since it captures the nonlinear effects and the interaction; the two models will also be compared on the test sample with the Brier score.</p>
+</section>
+<section id="schoenfeld-residuals" class="level3" data-number="3.2.2">
+<h3 data-number="3.2.2" class="anchored" data-anchor-id="schoenfeld-residuals"><span class="header-section-number">3.2.2</span> Schoenfeld residuals</h3>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Schoenfeld Residuals (Score Residuals)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The Schoenfeld residual for the <span class="math inline">\(j\)</span>-th predictor of individual <span class="math inline">\(i\)</span> at an observed event time is defined as</p>
+<p><span class="math display">\[
+r_{ij}
+= X_i^j(T_i^C) - \overline{X}^j(T_i^C)
+\]</span></p>
+<p>where</p>
+<p><span class="math display">\[
+\overline{X}^j(T_i^C)
+=
+\frac{
+\displaystyle\sum_{k:T_k^C \geq T_i^C}
+X_k^j(T_i^C)Y_k(T_i^C)
+\exp\left(X_k^\top\widehat{\beta}\right)
+}{
+\displaystyle\sum_{k:T_k^C \geq T_i^C}
+Y_k(T_i^C)
+\exp\left(X_k^\top\widehat{\beta}\right)
+}.
+\]</span></p>
+<p>To assess whether a covariate has a constant coefficient over time, the scaled Schoenfeld residuals are plotted against time.</p>
+<p>Under the proportional hazards assumption, no systematic time-dependent pattern should be observed.</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>zph2 <span class="ot">&lt;-</span> <span class="fu">cox.zph</span>(cox2)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>zph2        </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 chisq    df       p
+age              36.07  1.00 1.9e-09
+num.co          106.43  1.00 &lt; 2e-16
+edu               2.39  1.00 0.12205
+scoma           411.71  0.99 &lt; 2e-16
+hday             40.32  1.00 2.1e-10
+hrt              81.87  1.00 &lt; 2e-16
+resp              7.17  1.00 0.00739
+pafi             55.19  1.00 1.1e-13
+alb              91.67  1.00 &lt; 2e-16
+bili             69.65  1.00 &lt; 2e-16
+crea             19.88  1.00 8.2e-06
+glucose           1.02  1.00 0.31201
+bun              34.53  1.00 4.2e-09
+urine            29.80  1.00 4.8e-08
+adlsc            13.59  1.00 0.00023
+sex               6.68  1.00 0.00975
+dzclass         610.21  2.99 &lt; 2e-16
+income           33.41  3.99 9.8e-07
+race              8.13  4.99 0.14866
+diabetes         17.73  1.00 2.5e-05
+dementia          1.71  1.00 0.19078
+ca              234.86  2.00 &lt; 2e-16
+pspline(meanbp)  66.50  4.04 1.3e-13
+pspline(temp)    48.68  4.04 7.2e-10
+pspline(wblc)    34.98  4.03 4.9e-07
+pspline(sod)     28.49  4.02 1.0e-05
+pspline(ph)      16.02  4.03 0.00307
+scoma:dzclass   142.12  2.99 &lt; 2e-16
+GLOBAL          986.93 55.07 &lt; 2e-16</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>idx <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">c</span>(<span class="st">"scoma"</span>, <span class="st">"dzclass"</span>, <span class="st">"ca"</span>, <span class="st">"adlsc"</span>), <span class="fu">rownames</span>(zph2<span class="sc">$</span>table))</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggcoxzph</span>(zph2[idx])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The Schoenfeld residual tests reject the proportional hazards assumption globally (p &lt; 2e-16) and for most covariates. The strongest violations concern disease class, coma score and cancer status. The effect of the coma score is mainly concentrated in the first days, while that of cancer changes over the follow-up. With a sample of this size, small departures are also detected, so the plots should be considered together with the p-values. The hazard ratios of these variables should therefore be read as average effects over the follow-up.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>cox3 <span class="ot">&lt;-</span> <span class="fu">coxph</span>(<span class="fu">update</span>(<span class="fu">formula</span>(cox2), . <span class="sc">~</span> . <span class="sc">-</span> dzclass <span class="sc">+</span> <span class="fu">strata</span>(dzclass)),</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>              <span class="at">data =</span> train_imp, <span class="at">x =</span> <span class="cn">TRUE</span>, <span class="at">y =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cox.zph</span>(cox3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                   chisq    df       p
+age             2.43e+01  1.00 8.3e-07
+num.co          3.94e+01  1.00 3.5e-10
+edu             4.19e+00  1.00 0.04061
+scoma           1.55e+02  0.99 &lt; 2e-16
+hday            2.41e-03  1.00 0.96066
+hrt             3.84e+01  1.00 5.8e-10
+resp            2.10e+00  1.00 0.14650
+pafi            1.99e+01  1.00 8.1e-06
+alb             2.74e+01  1.00 1.6e-07
+bili            5.71e+01  1.00 4.1e-14
+crea            3.62e+00  1.00 0.05704
+glucose         6.85e-02  1.00 0.79210
+bun             7.63e+00  1.00 0.00570
+urine           2.22e+01  1.00 2.4e-06
+adlsc           1.95e+00  1.00 0.16148
+sex             9.92e-01  1.00 0.31889
+income          2.10e+01  3.99 0.00031
+race            8.17e+00  4.99 0.14666
+diabetes        3.61e+01  1.00 1.8e-09
+dementia        1.04e+00  1.00 0.30719
+ca              2.17e+01  2.00 1.9e-05
+pspline(meanbp) 3.60e+01  4.04 3.1e-07
+pspline(temp)   8.13e+00  4.04 0.08916
+pspline(wblc)   5.10e+00  4.03 0.28071
+pspline(sod)    1.19e+01  4.03 0.01828
+pspline(ph)     2.14e+01  4.03 0.00027
+scoma:dzclass   7.34e+01  2.99 7.7e-16
+GLOBAL          4.09e+02 52.09 &lt; 2e-16</code></pre>
+</div>
+</div>
+<p>Stratifying on disease class reduces the global Schoenfeld statistic from 987 to 409, and several covariates no longer show evidence of non-proportionality. The violation of cancer status is also much weaker. However, the global test remains significant, mainly because of the coma score, its interaction with disease class and bilirubin, whose effects probably change over time. Since the sample is large, small departures are also detected. We retain the stratified model as an improvement, and interpret the remaining hazard ratios as average effects over the follow-up. Time-varying coefficients are a possible extension.</p>
+</section>
+</section>
+</section>
+<section id="brier-score" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Brier Score</h1>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Brier Score (BS)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The Brier score evaluates the accuracy of predicted survival probabilities at a given time <span class="math inline">\(t\)</span>. It measures the average squared difference between the observed survival status and the predicted survival probability.</p>
+<p>Consider a dataset of <span class="math inline">\(N\)</span> individuals, represented by <span class="math inline">\((\mathbf{x}_i, \delta_i, T_i)\)</span>, where:</p>
+<ul>
+<li><span class="math inline">\(\mathbf{x}_i\)</span> is the covariate vector;</li>
+<li><span class="math inline">\(T_i\)</span> is the observed follow-up time;</li>
+<li><span class="math inline">\(\delta_i\)</span> is the event indicator;</li>
+<li><span class="math inline">\(\widehat{S}(t,\mathbf{x}_i)\)</span> is the predicted survival probability at time <span class="math inline">\(t\)</span>.</li>
+</ul>
+<section id="without-right-censoring" class="level3" data-number="4.0.1">
+<h3 data-number="4.0.1" class="anchored" data-anchor-id="without-right-censoring"><span class="header-section-number">4.0.1</span> Without right censoring</h3>
+<p>In the absence of right censoring, the Brier score is defined as</p>
+<p><span class="math display">\[
+\mathrm{BS}(t)
+=
+\frac{1}{N}
+\sum_{i=1}^{N}
+\left(
+\mathbb{1}_{\{T_i&gt;t\}}
+-
+\widehat{S}(t,\mathbf{x}_i)
+\right)^2.
+\]</span></p>
+</section>
+<section id="with-right-censoring" class="level3" data-number="4.0.2">
+<h3 data-number="4.0.2" class="anchored" data-anchor-id="with-right-censoring"><span class="header-section-number">4.0.2</span> With right censoring</h3>
+<p>In the presence of right censoring, the Brier score is adjusted using the Inverse Probability of Censoring Weighting (IPCW) method.</p>
+<p>Let <span class="math inline">\(\widehat{G}(t)\)</span> be the Kaplan–Meier estimator of the censoring survival function</p>
+<p><span class="math display">\[
+G(t)=\mathbb{P}(C&gt;t),
+\]</span></p>
+<p>where <span class="math inline">\(C\)</span> denotes the censoring time.</p>
+<p>The IPCW-adjusted Brier score is defined as</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathrm{BS}(t)
+= \frac{1}{N}\sum_{i=1}^{N}
+\Bigg[
+&amp;\frac{
+\widehat{S}(t,\mathbf{x}_i)^2
+\mathbb{1}_{\{T_i\leq t,\;\delta_i=1\}}
+}{
+\widehat{G}(T_i^-)
+}\\
++{}&amp;
+\frac{
+\left(1-\widehat{S}(t,\mathbf{x}_i)\right)^2
+\mathbb{1}_{\{T_i&gt;t\}}
+}{
+\widehat{G}(t)
+}
+\Bigg].
+\end{aligned}
+\]</span></p>
+</section>
+<section id="interpretation" class="level3" data-number="4.0.3">
+<h3 data-number="4.0.3" class="anchored" data-anchor-id="interpretation"><span class="header-section-number">4.0.3</span> Interpretation</h3>
+<ul>
+<li>A lower Brier score indicates better predictive accuracy.</li>
+<li><span class="math inline">\(\mathrm{BS}(t)=0\)</span> corresponds to perfect predictions.</li>
+<li>Without censoring, a constant prediction of <span class="math inline">\(\widehat{S}(t,\mathbf{x}_i)=0.5\)</span> for all individuals yields <span class="math inline">\(\mathrm{BS}(t)=0.25\)</span>.</li>
+</ul>
+<p>A more informative benchmark is the Brier score of a reference model based on the marginal Kaplan–Meier survival estimator.</p>
+</section>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(riskRegression)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>times <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">14</span>, <span class="dv">30</span>, <span class="fu">seq</span>(<span class="dv">60</span>, <span class="dv">1800</span>, <span class="at">by =</span> <span class="dv">30</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>times <span class="ot">&lt;-</span> times[times <span class="sc">&lt;</span> <span class="fu">max</span>(test_imp<span class="sc">$</span>d.time)]</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Predicted survival S(t | x): one row per test patient, one column per time</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>surv_matrix <span class="ot">&lt;-</span> <span class="cf">function</span>(model, newdata, times) {</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sapply</span>(times, <span class="cf">function</span>(t) {</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>    nd <span class="ot">&lt;-</span> newdata</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    nd<span class="sc">$</span>d.time <span class="ot">&lt;-</span> t</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">exp</span>(<span class="sc">-</span><span class="fu">predict</span>(model, <span class="at">newdata =</span> nd, <span class="at">type =</span> <span class="st">"expected"</span>))</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">Linear =</span> cox1, <span class="at">Nonlinear =</span> cox2, <span class="at">Stratified =</span> cox3)</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">lapply</span>(models, surv_matrix, <span class="at">newdata =</span> test_imp, <span class="at">times =</span> times)</span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>sc <span class="ot">&lt;-</span> <span class="fu">Score</span>(<span class="fu">lapply</span>(S, <span class="cf">function</span>(s) <span class="dv">1</span> <span class="sc">-</span> s),</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>            <span class="at">formula =</span> <span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> test_imp,</span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>            <span class="at">times =</span> times, <span class="at">metrics =</span> <span class="st">"brier"</span>, <span class="at">summary =</span> <span class="st">"ibs"</span>,</span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a>            <span class="at">cens.model =</span> <span class="st">"km"</span>)</span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>bs <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(sc<span class="sc">$</span>Brier<span class="sc">$</span>score)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(bs, <span class="fu">aes</span>(times, Brier, <span class="at">colour =</span> model)) <span class="sc">+</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fl">0.25</span>, <span class="at">linetype =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Time (days)"</span>, <span class="at">y =</span> <span class="st">"Brier score (test sample)"</span>, <span class="at">colour =</span> <span class="st">"Model"</span>) <span class="sc">+</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="own-implementation" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="own-implementation"><span class="header-section-number">4.1</span> Own Implementation</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Own Brier score with inverse probability of censoring weights</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>brier_score <span class="ot">&lt;-</span> <span class="cf">function</span>(S_t, time, status, t) {</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  G <span class="ot">&lt;-</span> <span class="fu">survfit</span>(<span class="fu">Surv</span>(time, <span class="dv">1</span> <span class="sc">-</span> status) <span class="sc">~</span> <span class="dv">1</span>)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  G_fun <span class="ot">&lt;-</span> <span class="fu">stepfun</span>(G<span class="sc">$</span>time, <span class="fu">c</span>(<span class="dv">1</span>, G<span class="sc">$</span>surv))</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  G_left <span class="ot">&lt;-</span> <span class="fu">stepfun</span>(G<span class="sc">$</span>time, <span class="fu">c</span>(<span class="dv">1</span>, G<span class="sc">$</span>surv), <span class="at">right =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  died <span class="ot">&lt;-</span> time <span class="sc">&lt;=</span> t <span class="sc">&amp;</span> status <span class="sc">==</span> <span class="dv">1</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  alive <span class="ot">&lt;-</span> time <span class="sc">&gt;</span> t</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  contrib <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(time))</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  contrib[died] <span class="ot">&lt;-</span> S_t[died]<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="fu">G_left</span>(time[died])</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>  contrib[alive] <span class="ot">&lt;-</span> (<span class="dv">1</span> <span class="sc">-</span> S_t[alive])<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="fu">G_fun</span>(t)</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(contrib)</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>own <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">names</span>(S), <span class="cf">function</span>(m)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sapply</span>(<span class="fu">seq_along</span>(times), <span class="cf">function</span>(j)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">brier_score</span>(S[[m]][, j], test_imp<span class="sc">$</span>d.time, test_imp<span class="sc">$</span>death, times[j])))</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Integrated Brier score (trapezoidal rule)</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>ibs <span class="ot">&lt;-</span> <span class="fu">apply</span>(own, <span class="dv">2</span>, <span class="cf">function</span>(b)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(times) <span class="sc">*</span> (<span class="fu">head</span>(b, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">+</span> <span class="fu">tail</span>(b, <span class="sc">-</span><span class="dv">1</span>)) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> <span class="fu">diff</span>(<span class="fu">range</span>(times)))</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Integrated Brier score of each model</span></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>ibs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Linear  Nonlinear Stratified 
+ 0.1817840  0.1803421  0.1792777 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Largest difference with riskRegression (should be close to 0)</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="fu">names</span>(S), <span class="cf">function</span>(m) <span class="fu">max</span>(<span class="fu">abs</span>(own[, m] <span class="sc">-</span> bs<span class="sc">$</span>Brier[bs<span class="sc">$</span>model <span class="sc">==</span> m])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      Linear    Nonlinear   Stratified 
+7.810694e-05 7.726938e-05 7.675891e-05 </code></pre>
+</div>
+</div>
+<p>All three Cox models have a clearly lower Brier score than the null model on the test sample, so the covariates bring useful prognostic information. The error is largest around 200 days. The stratified model has the lowest integrated Brier score (0.1793), followed by the nonlinear model (0.1803) and the linear model (0.1818). The differences are very small, mostly visible during the first months: nonlinear effects and stratification improve prediction only slightly. Our own implementation agrees with <code>riskRegression</code> (maximum difference below 0.0001).</p>
+</section>
+</section>
+<section id="survival-of-representative-patients" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Survival of Representative Patients</h1>
+<p>A reference patient is defined with the median of each numerical covariate and the most frequent category of each categorical covariate. One characteristic is then changed at a time. Predictions use the stratified model <code>cox3</code>, which has the lowest integrated Brier score.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> train_imp[<span class="dv">1</span>, ]</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> variable_groups<span class="sc">$</span>covariates) {</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> train_imp[[v]]</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.numeric</span>(x)) {</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>    base[[v]] <span class="ot">&lt;-</span> <span class="fu">median</span>(x)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>    base[[v]] <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">names</span>(<span class="fu">which.max</span>(<span class="fu">table</span>(x))), <span class="at">levels =</span> <span class="fu">levels</span>(x))</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>base<span class="sc">$</span>income[] <span class="ot">&lt;-</span> <span class="st">"under $11k"</span></span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>base<span class="sc">$</span>dzclass[] <span class="ot">&lt;-</span> <span class="st">"ARF/MOSF"</span></span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>base<span class="sc">$</span>ca[] <span class="ot">&lt;-</span> <span class="st">"no"</span></span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Change some characteristics of the reference patient</span></span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>profile <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> base</span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>  changes <span class="ot">&lt;-</span> <span class="fu">list</span>(...)</span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (v <span class="cf">in</span> <span class="fu">names</span>(changes)) p[[v]][] <span class="ot">&lt;-</span> changes[[v]]</span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a>  p</span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a>patients <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a>  <span class="st">"A: reference"</span>         <span class="ot">=</span> <span class="fu">profile</span>(),</span>
+<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"B: age 85"</span>            <span class="ot">=</span> <span class="fu">profile</span>(<span class="at">age =</span> <span class="dv">85</span>),</span>
+<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"C: metastatic cancer"</span> <span class="ot">=</span> <span class="fu">profile</span>(<span class="at">ca =</span> <span class="st">"metastatic"</span>),</span>
+<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"D: coma"</span>              <span class="ot">=</span> <span class="fu">profile</span>(<span class="at">dzclass =</span> <span class="st">"Coma"</span>, <span class="at">scoma =</span> <span class="dv">60</span>),</span>
+<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">"E: COPD/CHF/Cirrhosis"</span> <span class="ot">=</span> <span class="fu">profile</span>(<span class="at">dzclass =</span> <span class="st">"COPD/CHF/Cirrhosis"</span>),</span>
+<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"Patient"</span></span>
+<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Values of the reference patient</span></span>
+<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(base[variable_groups<span class="sc">$</span>covariates])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>         1           
+age      "64.98798"  
+num.co   "2"         
+edu      "12"        
+scoma    "0"         
+hday     "1"         
+meanbp   "77"        
+wblc     "10.59961"  
+hrt      "100"       
+resp     "24"        
+temp     "36.69531"  
+pafi     "228.5625"  
+alb      "2.899902"  
+bili     "0.8999023" 
+crea     "1.199951"  
+sod      "137"       
+ph       "7.419922"  
+glucose  "134"       
+bun      "23"        
+urine    "1925"      
+adlsc    "1"         
+sex      "male"      
+dzclass  "ARF/MOSF"  
+income   "under $11k"
+race     "white"     
+diabetes "0"         
+dementia "0"         
+ca       "no"        </code></pre>
+</div>
+</div>
+<section id="probability-of-surviving-beyond-6-months" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="probability-of-surviving-beyond-6-months"><span class="header-section-number">5.1</span> Probability of Surviving Beyond 6 Months</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>p6 <span class="ot">&lt;-</span> <span class="fu">surv_matrix</span>(cox3, patients, <span class="dv">180</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">Patient =</span> patients<span class="sc">$</span>Patient, <span class="at">S_6_months =</span> p6[, <span class="dv">1</span>]),</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Patient"</span>, <span class="st">"P(T &gt; 180 days)"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Patient</th>
+<th style="text-align: right;">P(T &gt; 180 days)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">A: reference</td>
+<td style="text-align: right;">0.651</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">B: age 85</td>
+<td style="text-align: right;">0.571</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">C: metastatic cancer</td>
+<td style="text-align: right;">0.380</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">D: coma</td>
+<td style="text-align: right;">0.293</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">E: COPD/CHF/Cirrhosis</td>
+<td style="text-align: right;">0.752</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="estimated-survival-functions" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="estimated-survival-functions"><span class="header-section-number">5.2</span> Estimated Survival Functions</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">1800</span>, <span class="at">by =</span> <span class="dv">5</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>S_grid <span class="ot">&lt;-</span> <span class="fu">surv_matrix</span>(cox3, patients, grid)</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>curves <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Patient =</span> <span class="fu">rep</span>(patients<span class="sc">$</span>Patient, <span class="at">times =</span> <span class="fu">length</span>(grid)),</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Time =</span> <span class="fu">rep</span>(grid, <span class="at">each =</span> <span class="fu">nrow</span>(patients)),</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Survival =</span> <span class="fu">as.vector</span>(S_grid)</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(curves, <span class="fu">aes</span>(Time, Survival, <span class="at">colour =</span> Patient)) <span class="sc">+</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_step</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">180</span>, <span class="at">linetype =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb40-14"><a href="#cb40-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Time (days)"</span>, <span class="at">y =</span> <span class="st">"Estimated S(t)"</span>) <span class="sc">+</span></span>
+<span id="cb40-15"><a href="#cb40-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The reference patient (a 65-year-old man, ARF/MOSF, no cancer) has an estimated probability of 0.65 of surviving beyond 6 months. Increasing age to 85 lowers it to 0.57, metastatic cancer to 0.38, and coma (with a coma score of 60) to 0.29, whereas the COPD/CHF/Cirrhosis class raises it to 0.75.</p>
+<p>Disease class and cancer status therefore have a much larger impact than a 20-year difference in age. The timing of the risk also differs: for the coma profile, most of the drop occurs in the first weeks and the curve then flattens. The curve of the COPD/CHF/Cirrhosis profile is above the reference one at first but crosses it after about 950 days. These are model-based estimates, given without confidence intervals, for hypothetical patients; they should not be read as causal effects.</p>
+</section>
+</section>
+<section id="conditional-survival-after-3-months" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Conditional Survival after 3 Months</h1>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Conditional Survival Probability
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The probability of surviving beyond 6 months, given that the patient has already survived 3 months, is a conditional survival probability.</p>
+<p>Assuming 3 months correspond to 90 days and 6 months to 180 days, we have</p>
+<p><span class="math display">\[
+\mathbb{P}(T&gt;180 \mid T&gt;90)
+=
+\frac{\mathbb{P}(T&gt;180)}{\mathbb{P}(T&gt;90)}
+=
+\frac{S(180)}{S(90)}.
+\]</span></p>
+<p>More generally, for <span class="math inline">\(t&gt;s\)</span> and <span class="math inline">\(S(s)&gt;0\)</span>,</p>
+<p><span class="math display">\[
+\mathbb{P}(T&gt;t \mid T&gt;s)
+=
+\frac{S(t)}{S(s)},
+\]</span></p>
+<p>where <span class="math inline">\(S(t)=\mathbb{P}(T&gt;t)\)</span> denotes the survival function.</p>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">surv_matrix</span>(cox3, patients, <span class="fu">c</span>(<span class="dv">90</span>, <span class="dv">180</span>))</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Patient =</span> patients<span class="sc">$</span>Patient,</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">S90 =</span> S[, <span class="dv">1</span>],</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">S180 =</span> S[, <span class="dv">2</span>],</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Conditional =</span> S[, <span class="dv">2</span>] <span class="sc">/</span> S[, <span class="dv">1</span>]</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(result, <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>             <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Patient"</span>, <span class="st">"S(90)"</span>, <span class="st">"S(180)"</span>, <span class="st">"S(180)/S(90)"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Patient</th>
+<th style="text-align: right;">S(90)</th>
+<th style="text-align: right;">S(180)</th>
+<th style="text-align: right;">S(180)/S(90)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">A: reference</td>
+<td style="text-align: right;">0.699</td>
+<td style="text-align: right;">0.651</td>
+<td style="text-align: right;">0.931</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">B: age 85</td>
+<td style="text-align: right;">0.627</td>
+<td style="text-align: right;">0.571</td>
+<td style="text-align: right;">0.911</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">C: metastatic cancer</td>
+<td style="text-align: right;">0.446</td>
+<td style="text-align: right;">0.380</td>
+<td style="text-align: right;">0.852</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">D: coma</td>
+<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">0.293</td>
+<td style="text-align: right;">0.842</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">E: COPD/CHF/Cirrhosis</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.752</td>
+<td style="text-align: right;">0.920</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>At study entry, the COPD/CHF/Cirrhosis profile has the best 6-month prognosis (0.75), followed by the reference patient (0.65) and the 85-year-old patient (0.57). The metastatic cancer (0.38) and coma (0.29) profiles have the poorest prognosis. Among patients still alive after 3 months, all profiles have a high probability (0.84 to 0.93) of surviving 3 more months, although coma and metastatic cancer remain the lowest.</p>
+</section>
+<section id="random-survival-forest" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Random Survival Forest</h1>
+<p>A random survival forest is fitted on the imputed training sample with <code>randomForestSRC</code> and compared with the Cox models on the test sample.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForestSRC)</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>rf_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(variable_groups<span class="sc">$</span>survival_vars, variable_groups<span class="sc">$</span>covariates)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>rf_train <span class="ot">&lt;-</span> train_imp[, rf_vars]</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>rf_formula <span class="ot">&lt;-</span> <span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="forest-with-default-parameters" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="forest-with-default-parameters"><span class="header-section-number">7.1</span> Forest with Default Parameters</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>rf_default <span class="ot">&lt;-</span> <span class="fu">rfsrc</span>(rf_formula, <span class="at">data =</span> rf_train, <span class="at">ntree =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="sc">-</span><span class="dv">123</span>)</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>rf_default</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                         Sample size: 6829
+                    Number of deaths: 4651
+                     Number of trees: 500
+           Forest terminal node size: 15
+       Average no. of terminal nodes: 441.55
+No. of variables tried at each split: 6
+              Total no. of variables: 27
+       Resampling used to grow trees: swor
+    Resample size used to grow trees: 4316
+                            Analysis: RSF
+                              Family: surv
+                      Splitting rule: logrank *random*
+       Number of random split points: 10
+                          (OOB) CRPS: 345.8961818
+             (OOB) standardized CRPS: 0.17793013
+   (OOB) Requested performance error: 0.32785875</code></pre>
+</div>
+</div>
+</section>
+<section id="calibrated-forest" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="calibrated-forest"><span class="header-section-number">7.2</span> Calibrated Forest</h2>
+<p>The two main parameters are <code>mtry</code> (number of variables tried at each split) and <code>nodesize</code> (minimal size of a terminal node). They are chosen on a grid by the out-of-bag error (1 - C-index), which does not use the test sample.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">length</span>(variable_groups<span class="sc">$</span>covariates)</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">mtry =</span> <span class="fu">unique</span>(<span class="fu">pmax</span>(<span class="dv">1</span>, <span class="fu">round</span>(p <span class="sc">*</span> <span class="fu">c</span>(<span class="fl">0.15</span>, <span class="fl">0.3</span>, <span class="fl">0.5</span>)))),</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">nodesize =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">15</span>, <span class="dv">30</span>, <span class="dv">60</span>))</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>grid<span class="sc">$</span>oob_error <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(grid)), <span class="cf">function</span>(i) {</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">rfsrc</span>(rf_formula, <span class="at">data =</span> rf_train, <span class="at">ntree =</span> <span class="dv">200</span>, <span class="at">seed =</span> <span class="sc">-</span><span class="dv">123</span>,</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>               <span class="at">mtry =</span> grid<span class="sc">$</span>mtry[i], <span class="at">nodesize =</span> grid<span class="sc">$</span>nodesize[i])</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tail</span>(<span class="fu">na.omit</span>(fit<span class="sc">$</span>err.rate), <span class="dv">1</span>)</span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>grid[<span class="fu">order</span>(grid<span class="sc">$</span>oob_error), ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   mtry nodesize oob_error
+2     8        5 0.3295075
+1     4        5 0.3296393
+6    14       15 0.3297927
+5     8       15 0.3298209
+4     4       15 0.3301211
+3    14        5 0.3302901
+9    14       30 0.3304746
+8     8       30 0.3305339
+11    8       60 0.3308782
+12   14       60 0.3314177
+7     4       30 0.3319969
+10    4       60 0.3329245</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>best <span class="ot">&lt;-</span> grid[<span class="fu">which.min</span>(grid<span class="sc">$</span>oob_error), ]</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>best</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  mtry nodesize oob_error
+2    8        5 0.3295075</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>rf_tuned <span class="ot">&lt;-</span> <span class="fu">rfsrc</span>(rf_formula, <span class="at">data =</span> rf_train, <span class="at">ntree =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="sc">-</span><span class="dv">123</span>,</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>                  <span class="at">mtry =</span> best<span class="sc">$</span>mtry, <span class="at">nodesize =</span> best<span class="sc">$</span>nodesize,</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>                  <span class="at">importance =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>rf_tuned</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                         Sample size: 6829
+                    Number of deaths: 4651
+                     Number of trees: 500
+           Forest terminal node size: 5
+       Average no. of terminal nodes: 1126.16
+No. of variables tried at each split: 8
+              Total no. of variables: 27
+       Resampling used to grow trees: swor
+    Resample size used to grow trees: 4316
+                            Analysis: RSF
+                              Family: surv
+                      Splitting rule: logrank *random*
+       Number of random split points: 10
+                          (OOB) CRPS: 348.00240002
+             (OOB) standardized CRPS: 0.17901358
+   (OOB) Requested performance error: 0.32771529</code></pre>
+</div>
+</div>
+</section>
+<section id="comparison-on-the-test-sample" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="comparison-on-the-test-sample"><span class="header-section-number">7.3</span> Comparison on the Test Sample</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predicted survival of the forests, on the same time grid as the Cox models</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>rf_surv_matrix <span class="ot">&lt;-</span> <span class="cf">function</span>(rf, newdata, times) {</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  pred <span class="ot">&lt;-</span> <span class="fu">predict</span>(rf, <span class="at">newdata =</span> newdata[, variable_groups<span class="sc">$</span>covariates])</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> <span class="fu">findInterval</span>(times, pred<span class="sc">$</span>time.interest)</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(<span class="dv">1</span>, pred<span class="sc">$</span>survival)[, idx <span class="sc">+</span> <span class="dv">1</span>]</span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>S_cox <span class="ot">&lt;-</span> <span class="fu">lapply</span>(models, surv_matrix, <span class="at">newdata =</span> test_imp, <span class="at">times =</span> times)</span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>S_all <span class="ot">&lt;-</span> <span class="fu">c</span>(S_cox, <span class="fu">list</span>(<span class="at">RF_default =</span> <span class="fu">rf_surv_matrix</span>(rf_default, test_imp, times),</span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>                       <span class="at">RF_tuned   =</span> <span class="fu">rf_surv_matrix</span>(rf_tuned, test_imp, times)))</span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>sc_all <span class="ot">&lt;-</span> <span class="fu">Score</span>(<span class="fu">lapply</span>(S_all, <span class="cf">function</span>(s) <span class="dv">1</span> <span class="sc">-</span> s),</span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>                <span class="at">formula =</span> <span class="fu">Surv</span>(d.time, death) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> test_imp,</span>
+<span id="cb51-15"><a href="#cb51-15" aria-hidden="true" tabindex="-1"></a>                <span class="at">times =</span> times, <span class="at">metrics =</span> <span class="st">"brier"</span>, <span class="at">cens.model =</span> <span class="st">"km"</span>)</span>
+<span id="cb51-16"><a href="#cb51-16" aria-hidden="true" tabindex="-1"></a>bs_all <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(sc_all<span class="sc">$</span>Brier<span class="sc">$</span>score)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(bs_all, <span class="fu">aes</span>(times, Brier, <span class="at">colour =</span> model)) <span class="sc">+</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Time (days)"</span>, <span class="at">y =</span> <span class="st">"Brier score (test sample)"</span>, <span class="at">colour =</span> <span class="st">"Model"</span>) <span class="sc">+</span></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>ibs_all <span class="ot">&lt;-</span> <span class="fu">sapply</span>(S_all, <span class="cf">function</span>(s) {</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  b <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">seq_along</span>(times), <span class="cf">function</span>(j)</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">brier_score</span>(s[, j], test_imp<span class="sc">$</span>d.time, test_imp<span class="sc">$</span>death, times[j]))</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  tt <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, times); bb <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, b)</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(tt) <span class="sc">*</span> (<span class="fu">head</span>(bb, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">+</span> <span class="fu">tail</span>(bb, <span class="sc">-</span><span class="dv">1</span>)) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> <span class="fu">max</span>(tt)</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(<span class="at">Model =</span> <span class="fu">names</span>(ibs_all), <span class="at">IBS =</span> ibs_all),</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>             <span class="at">digits =</span> <span class="dv">4</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Model"</span>, <span class="st">"Integrated Brier score"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Integrated Brier score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Linear</td>
+<td style="text-align: right;">0.1812</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Nonlinear</td>
+<td style="text-align: right;">0.1798</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Stratified</td>
+<td style="text-align: right;">0.1787</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RF_default</td>
+<td style="text-align: right;">0.1753</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RF_tuned</td>
+<td style="text-align: right;">0.1755</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><strong>Default versus calibrated forest.</strong> The calibration over the grid of <code>mtry</code>and <code>nodesize</code> barely changes the out-of-bag error, which only varies between 0.3295 and 0.3329. The selected forest (<code>mtry</code> = 8, <code>nodesize</code> = 5) has grown deeper trees (about 1,126 terminal nodes on average, against 442 for the default forest), but its out-of-bag error is almost identical (0.3277 against 0.3279). On the test sample, the two forests are indistinguishable: their integrated Brier scores are 0.1755 and 0.1753, and their Brier curves overlap over the whole follow-up. Calibration therefore brings no real gain here; the default parameters are already adequate, probably because the forest averages 500 trees and is little sensitive to these two parameters. The small advantage of the default forest is within what can be expected from random variation and should not be interpreted as superiority.</p>
+<p><strong>Forests versus Cox models.</strong> Both forests have a lower integrated Brier score than the three Cox models (0.1753 and 0.1755, against 0.1787 for the stratified model, 0.1798 for the nonlinear one and 0.1812 for the linear one). The difference is mostly visible between about 100 and 1,000 days, and is small compared with the gap separating all models from the null model.</p>
+</section>
+<section id="variable-importance" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="variable-importance"><span class="header-section-number">7.4</span> Variable Importance</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>imp <span class="ot">&lt;-</span> <span class="fu">sort</span>(rf_tuned<span class="sc">$</span>importance, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">2</span>, <span class="dv">1</span>))</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a><span class="fu">barplot</span>(<span class="fu">rev</span>(<span class="fu">head</span>(imp, <span class="dv">15</span>)), <span class="at">horiz =</span> <span class="cn">TRUE</span>, <span class="at">las =</span> <span class="dv">1</span>,</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">xlab =</span> <span class="st">"Permutation importance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part3_files/figure-html/unnamed-chunk-29-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>importance <span class="ot">&lt;-</span> rf_tuned<span class="sc">$</span>importance</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>importance_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Variable =</span> <span class="fu">names</span>(importance),</span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">VIMP =</span> <span class="fu">as.numeric</span>(importance)</span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">arrange</span>(dplyr<span class="sc">::</span><span class="fu">desc</span>(VIMP)) <span class="sc">|&gt;</span></span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">Relative_importance =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">pmax</span>(VIMP, <span class="dv">0</span>) <span class="sc">/</span></span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>      <span class="fu">sum</span>(<span class="fu">pmax</span>(VIMP, <span class="dv">0</span>))</span>
+<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb55-12"><a href="#cb55-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-13"><a href="#cb55-13" aria-hidden="true" tabindex="-1"></a>importance_df <span class="sc">|&gt;</span></span>
+<span id="cb55-14"><a href="#cb55-14" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>) <span class="sc">|&gt;</span></span>
+<span id="cb55-15"><a href="#cb55-15" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb55-16"><a href="#cb55-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">VIMP =</span> <span class="fu">round</span>(VIMP, <span class="dv">4</span>),</span>
+<span id="cb55-17"><a href="#cb55-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">Relative_importance =</span> <span class="fu">round</span>(Relative_importance, <span class="dv">2</span>)</span>
+<span id="cb55-18"><a href="#cb55-18" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb55-19"><a href="#cb55-19" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb55-20"><a href="#cb55-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb55-21"><a href="#cb55-21" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Variable"</span>,</span>
+<span id="cb55-22"><a href="#cb55-22" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Permutation VIMP"</span>,</span>
+<span id="cb55-23"><a href="#cb55-23" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Relative importance (%)"</span></span>
+<span id="cb55-24"><a href="#cb55-24" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb55-25"><a href="#cb55-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">"Top 10 predictors in the tuned RSF."</span></span>
+<span id="cb55-26"><a href="#cb55-26" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Top 10 predictors in the tuned RSF.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: right;">Permutation VIMP</th>
+<th style="text-align: right;">Relative importance (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ca</td>
+<td style="text-align: right;">0.1110</td>
+<td style="text-align: right;">17.70</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">scoma</td>
+<td style="text-align: right;">0.1091</td>
+<td style="text-align: right;">17.38</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">hday</td>
+<td style="text-align: right;">0.0618</td>
+<td style="text-align: right;">9.85</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">dzclass</td>
+<td style="text-align: right;">0.0460</td>
+<td style="text-align: right;">7.33</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">age</td>
+<td style="text-align: right;">0.0342</td>
+<td style="text-align: right;">5.45</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">adlsc</td>
+<td style="text-align: right;">0.0334</td>
+<td style="text-align: right;">5.32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bili</td>
+<td style="text-align: right;">0.0256</td>
+<td style="text-align: right;">4.08</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">temp</td>
+<td style="text-align: right;">0.0240</td>
+<td style="text-align: right;">3.82</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">sod</td>
+<td style="text-align: right;">0.0226</td>
+<td style="text-align: right;">3.59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">meanbp</td>
+<td style="text-align: right;">0.0173</td>
+<td style="text-align: right;">2.76</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="model-selection-and-personal-preference" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="model-selection-and-personal-preference"><span class="header-section-number">7.5</span> Model Selection and Personal Preference</h2>
+<p>Although the Random Survival Forest achieves a slightly lower IBS (0.1753 vs.&nbsp;0.1787), I personally favour the stratified Cox model for its interpretability through hazard ratios. It offers a reasonable compromise between predictive performance and clinical interpretability. However, hazard ratios should be interpreted with caution due to the remaining proportional hazards violations.</p>
+</section>
+</section>
+<section id="saving-the-results" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Saving the Results</h1>
+<section id="saving-the-fitted-models" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="saving-the-fitted-models"><span class="header-section-number">8.1</span> Saving the Fitted Models</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">Linear =</span> cox1,<span class="at">Nonlinear =</span> cox2,<span class="at">Stratified =</span> cox3,</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">RF_default =</span> rf_default,<span class="at">RF_tuned =</span> rf_tuned),<span class="st">"data/fitted_models.rds"</span></span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="saving-the-evaluation-results" class="level2" data-number="8.2">
+<h2 data-number="8.2" class="anchored" data-anchor-id="saving-the-evaluation-results"><span class="header-section-number">8.2</span> Saving the Evaluation Results</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">train_imp =</span> train_imp,<span class="at">test_imp =</span> test_imp,<span class="at">times =</span> times,</span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">S_all =</span> S_all,  <span class="at">ibs_all =</span> ibs_all),<span class="st">"data/evaluation_results.rds"</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<div style="text-align:center; font-size:0.85em; color:#64748B; padding:25px;">
+  <strong style="color:#1E3A5F;">
+    © 2026 NGUYEN Duc Hoang Viet
+  </strong><br>
+  <strong>Projet Survival Analysis — Université Paris-Saclay</strong><br>
+  Survival and Longitudinal Data Analysis<br>
+  All rights reserved.
+</div>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

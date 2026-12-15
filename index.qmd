@@ -1,44 +1,279 @@
 ---
 title: "Welcome to Projet Survival and Longitudinal Data Analysis"
 author: "NGUYEN Duc Hoang Viet"
-date: "2026-12-05"
+date: "2026-12-12"
 date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+toc: false
+page-layout: full
+title-block-style: default
 ---
 
-# Project Structure
+```{=html}
+<div class="project-hero">
 
-- [Part 1: Exploratory Data Analysis](chapters/Part1.qmd)
-- [Part 2: Data Quality and Preparation](chapters/Part2.qmd)
-- [Part 3: Statistical Modelling](chapters/Part3.qmd)
-- [Part 4: Model Comparison](chapters/Part4.qmd)
-- [Part 5: Conclusion](chapters/Part5.qmd)
+  <div class="hero-content">
 
+    <div class="hero-eyebrow">
+      MASTER 2 DATA SCIENCE · UNIVERSITÉ PARIS-SACLAY
+    </div>
+
+    <h1 class="hero-title">
+      Survival Analysis in Critically Ill Patients
+    </h1>
+
+    <p class="hero-description">
+      Statistical modelling of survival outcomes and
+      prognostic factors using the SUPPORT2 dataset.
+    </p>
+
+    <div class="hero-authors">
+      NGUYEN Duc Hoang Viet
+    </div>
+
+    <div class="hero-university">
+      Master 2 — Data Science: Health, Insurance and Finance
+    </div>
+
+    <div class="hero-university">
+      Professor: Juhyun Park
+    </div>
+
+    <div class="hero-actions">
+
+      <a href="#project-structure"
+         class="hero-btn hero-btn-primary">
+        <i class="bi bi-arrow-down-circle"></i>
+        Explore the project
+      </a>
+
+      <a href="rapport/Rapport.pdf"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="hero-btn hero-btn-outline">
+        <i class="bi bi-file-earmark-pdf"></i>
+        Full Report
+      </a>
+
+    </div>
+
+  </div>
+
+  <div class="hero-visual">
+
+    <svg viewBox="0 0 420 300"
+         xmlns="http://www.w3.org/2000/svg"
+         role="img"
+         aria-label="Illustrative survival curves">
+
+      <!-- Horizontal grid lines -->
+      <g stroke="#CBD5E1"
+         stroke-width="1"
+         stroke-dasharray="5 6">
+
+        <line x1="55" y1="40" x2="395" y2="40"/>
+        <line x1="55" y1="95" x2="395" y2="95"/>
+        <line x1="55" y1="150" x2="395" y2="150"/>
+        <line x1="55" y1="205" x2="395" y2="205"/>
+
+      </g>
+
+      <!-- Axes -->
+      <path d="M55 20 V260 H395"
+            fill="none"
+            stroke="#64748B"
+            stroke-width="2"/>
+
+      <!-- Survival curve 1 -->
+      <path d="M55 30 H100 V48 H145 V63 H190
+               V76 H225 V95 H270 V109 H315
+               V125 H350 V140 H395"
+            fill="none"
+            stroke="#2563EB"
+            stroke-width="4"/>
+
+      <!-- Survival curve 2 -->
+      <path d="M55 30 H78 V63 H118 V90 H155
+               V122 H190 V144 H245 V166
+               H300 V185 H345 V202 H395"
+            fill="none"
+            stroke="#0D9488"
+            stroke-width="4"/>
+
+      <!-- Survival curve 3 -->
+      <path d="M55 30 H72 V85 H100 V125 H140
+               V162 H190 V188 H235 V214
+               H300 V234 H395"
+            fill="none"
+            stroke="#94A3B8"
+            stroke-width="4"/>
+
+      <!-- Axis labels -->
+      <text x="225" y="289"
+            text-anchor="middle"
+            font-size="15"
+            fill="#64748B">
+        Time
+      </text>
+
+      <text x="20" y="140"
+            transform="rotate(-90 20 140)"
+            text-anchor="middle"
+            font-size="15"
+            fill="#64748B">
+        Survival probability
+      </text>
+
+    </svg>
+
+    <div class="hero-visual-caption">
+      Illustrative survival curves
+    </div>
+
+  </div>
+
+</div>
+```
+
+## Research Question {#research-question}
+
+::: {.research-question}
+**Which patient characteristics are associated with survival,
+and how accurately can we predict individual survival
+outcomes in critically ill patients?**
+:::
+
+## Project Structure {#project-structure}
+
+```{=html}
+<div class="project-grid compact-grid">
+
+  <a href="chapters/Part1.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-database"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Part 1: Data Understanding and Preparation</h3>
+      <p>Dataset description, missing data and preprocessing.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part2.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-bar-chart"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Part 2: Exploratory Data Analysis</h3>
+      <p>Descriptive statistics, distributions and correlations. Kaplan–Meier curves and log-rank tests</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part3.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-diagram-3"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Part 3: Statistical Modelling and analysis </h3>
+      <p>Cox models and Random Survival Forests.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part4.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-bar-chart-line"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Part 4: Model Evaluation and Comparison</h3>
+      <p>Predictive performance and model selection.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="chapters/Part5.html" class="project-card">
+    <div class="project-icon">
+      <i class="bi bi-clipboard-check"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Part 5: Discussion and Conclusion</h3>
+      <p>Main findings, limitations and future directions.</p>
+    </div>
+    <i class="bi bi-chevron-right card-arrow"></i>
+  </a>
+
+  <a href="rapport/Rapport.pdf"
+     target="_blank"
+     rel="noopener noreferrer"
+     class="project-card report-card">
+    <div class="project-icon">
+      <i class="bi bi-file-earmark-pdf"></i>
+    </div>
+    <div class="project-card-content">
+      <h3>Full Project Report (PDF)</h3>
+      <p>Access the complete project report.</p>
+    </div>
+    <i class="bi bi-box-arrow-up-right card-arrow"></i>
+  </a>
+
+</div>
+```
 # Practical Labs
 
 This section contains practical exercises and applications
 of survival and longitudinal data analysis methods using R.
 
-- [Lab 1: Parametric Modelling of Cabinet Duration](labs/lab1.qmd)
-- [Lab 1](chapters/TD_labs/Lap1.qmd)
-- [Lab 3](labs/lab3.qmd)
-
-::: callout-note
-## Full Project Report
-
-The complete project report is available in PDF format and can be accessed using the link below:
-
-<a href="rapport/Rapport.pdf" target="_blank" rel="noopener noreferrer" style="font-weight: bold; text-decoration: underline;">View Full Report (PDF)</a>
-:::
+- [Practice Exercises](chapters/TD_labs/index.qmd)
 
 
-::: callout-note
-## Interactive Dashboard
 
-Explore the interactive dashboard by clicking on the preview below.
+## Dashboard interactif
 
-<a href="rapport/dashboard_survival.html" target="_blank" rel="noopener noreferrer">
-  <img src="rapport/dashboard_survival.png"
-       alt="Survival Analysis Interactive Dashboard"
-       style="max-width:100%; height:auto; border-radius:8px;">
-</a>
-:::
+```{=html}
+<div class="dashboard-card">
+
+  <div class="dashboard-header">
+
+    <div class="project-icon">
+      <i class="bi bi-speedometer2"></i>
+    </div>
+
+    <div>
+      <h3>Explorer le réseau Vélib'</h3>
+      <p>
+        Découvrez les données et les visualisations
+        à travers le dashboard interactif du projet.
+      </p>
+    </div>
+
+  </div>
+  
+  <a href="rapport/dashboard_velib.html"
+     target="_blank"
+     rel="noopener noreferrer"
+     class="dashboard-preview">
+
+    <img src="rapport/darshboard_velib.png"
+         alt="Aperçu du dashboard interactif Vélib'"
+         loading="lazy">
+
+  </a>
+
+  <a href="rapport/dashboard_velib.html"
+     target="_blank"
+     rel="noopener noreferrer"
+     class="hero-btn hero-btn-primary">
+
+    <i class="bi bi-speedometer2"></i>
+    Ouvrir le dashboard
+    <i class="bi bi-box-arrow-up-right"></i>
+
+  </a>
+
+</div>
+```

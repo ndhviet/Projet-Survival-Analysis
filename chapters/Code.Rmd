@@ -1,0 +1,1010 @@
+---
+title: "Part 1: Data Understanding and Preparation"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-10-27"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+```
+
+```{r load-packages, message=FALSE, warning=FALSE}
+library(readr)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(corrplot)
+library(naniar)
+library(caret)
+library(survival)
+library(survminer)
+```
+
+# Dataset overview
+
+##  Import the data 
+```{r}
+df <- read_csv("data/proj_surv.csv",show_col_types = FALSE)
+dim(df) # 9105 x 48
+```
+
+```{r}
+names(df)
+
+```
+```{r}
+str(df, list.len = 12)
+head(df, 3)
+```
+
+## Outcome columns
+```{r}
+table(df$death)      # Event indicator (0/1)
+
+summary(df$d.time)   # Days of follow-up (3-2029)
+
+table(df$hospdead)   # In-hospital death
+
+summary(df$slos)     # Length of hospital stay (3-343)
+```
+# Classification by modelling role
+
+```{r}
+outcome_vars <- c("d.time", "death")
+
+numerical_vars <- c(
+  "age", "num.co", "edu",
+  "scoma", "sps", "aps", "hday",
+  "meanbp", "wblc", "hrt", "resp",
+  "temp", "pafi", "alb", "bili",
+  "crea", "sod", "ph", "glucose",
+  "bun", "urine", "adlp", "adls", "adlsc"
+)
+
+categorical_vars <- c(
+  "sex", "dzgroup", "dzclass", "income",
+  "race", "diabetes", "dementia", "ca"
+)
+
+prognostic_vars <- c("surv2m", "surv6m", "prg2m", "prg6m")
+
+leakage_vars <- c(
+  "hospdead", "slos", "charges",
+  "totcst", "totmcst", "avtisst",
+  "sfdm2", "dnr", "dnrday"
+)
+
+id_vars <- "id"
+
+covariate_vars <- c(numerical_vars,categorical_vars)
+```
+
+## Create the survival dataset
+```{r}
+df_surv <- df |>
+  select(all_of(c(outcome_vars, covariate_vars))) |>
+  mutate(across(all_of(categorical_vars), as.factor))
+
+dim(df_surv)
+summary(df_surv)
+```
+# Missing data analysis
+
+## Missing values summary
+```{r}
+missing_table <- tibble(
+  variable = names(df_surv),
+  n_missing = colSums(is.na(df_surv)),
+  pct_missing = colMeans(is.na(df_surv)) * 100
+) |>
+  arrange(desc(pct_missing))
+
+print(missing_table, n = Inf)
+```
+
+## Missing values visualization
+```{r}
+gg_miss_var(df_surv, show_pct = TRUE) +
+  labs(title = "Percentage of missing values")
+```
+## Missingness patterns
+```{r}
+gg_miss_upset(df_surv,nsets = 15, nintersects = 20)
+```
+## Complete cases
+```{r}
+df_complete <- df_surv |>
+  drop_na()
+
+nrow(df_surv)
+nrow(df_complete)
+
+# Percentage of complete cases
+100 * nrow(df_complete) / nrow(df_surv)
+```
+
+# Exploratory data analysis
+
+## Numerical covariates
+```{r}
+summary(df_surv[numerical_vars])
+```
+```{r}
+df_surv |>
+  select(all_of(numerical_vars)) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = value)) +
+  geom_histogram(
+    bins = 30,
+    fill = "steelblue",
+    color = "white",
+    na.rm = TRUE
+  ) +
+  facet_wrap(
+    ~ variable,
+    scales = "free",
+    ncol = 4
+  ) +
+  labs(
+    title = "Distribution of numerical covariates",
+    x = NULL,
+    y = "Frequency"
+  )
+```
+```{r}
+df_surv |>
+  select(all_of(numerical_vars)) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = "", y = value)) +
+  geom_boxplot(
+    fill = "lightblue",
+    outlier.color = "red",
+    outlier.alpha = 0.3,
+    na.rm = TRUE
+  ) +
+  facet_wrap(
+    ~ variable,
+    scales = "free_y",
+    ncol = 4
+  ) +
+  labs(
+    title = "Boxplots of numerical covariates",
+    x = NULL,
+    y = NULL
+  )
+```
+## Categorical covariates
+
+```{r}
+lapply(
+  df_surv[categorical_vars],
+  table,
+  useNA = "ifany"
+)
+```
+```{r}
+lapply(
+  df_surv[categorical_vars],
+  function(x) {
+    round(prop.table(table(x, useNA = "ifany")) * 100, 2)
+  }
+)
+```
+```{r}
+df_surv |>
+  select(all_of(categorical_vars)) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "category"
+  ) |>
+  ggplot(aes(x = category)) +
+  geom_bar(fill = "steelblue") +
+  facet_wrap(
+    ~ variable,
+    scales = "free",
+    ncol = 2
+  ) +
+  coord_flip() +
+  labs(
+    title = "Distribution of categorical covariates",
+    x = NULL,
+    y = "Number of patients"
+  )
+```
+# Correlation and dependence analysis
+
+## Numerical correlation matrix
+
+```{r}
+cor_num <- df_surv |>
+  select(all_of(numerical_vars)) |>
+  cor(
+    use = "pairwise.complete.obs",
+    method = "pearson"
+  )
+
+corrplot(
+  cor_num,
+  method = "color",
+  type = "upper",
+  addCoef.col = "black",
+  number.cex = 0.5,
+  tl.col = "black",
+  tl.cex = 0.8,
+  tl.srt = 45,
+  diag = FALSE,
+  title = "Correlation of numerical covariates",
+  mar = c(0, 0, 2, 0)
+)
+```
+## Dummy encoding
+```{r}
+df_covariates <- df_surv |>
+  select(all_of(covariate_vars))
+
+dummy_encoder <- dummyVars(
+  ~ .,
+  data = df_covariates,
+  fullRank = TRUE
+)
+
+df_numeric <- predict(
+  dummy_encoder,
+  newdata = df_covariates,
+  na.action = na.pass
+)
+
+dim(df_numeric)
+colnames(df_numeric)
+```
+```{r}
+valid_cols <- apply(df_numeric, 2, function(x) {
+  v <- var(x, na.rm = TRUE)
+  is.finite(v) && v > 0
+})
+
+df_numeric <- df_numeric[, valid_cols, drop = FALSE]
+```
+
+## Global correlation matrix
+```{r}
+cor_all <- cor(
+  df_numeric,
+  use = "pairwise.complete.obs",
+  method = "pearson"
+)
+
+corrplot(
+  cor_all,
+  method = "color",
+  type = "upper",
+  tl.col = "black",
+  tl.cex = 0.5,
+  tl.srt = 45,
+  diag = FALSE,
+  title = "Correlation of all candidate covariates",
+  mar = c(0, 0, 2, 0)
+)
+```
+## Highly correlated variables
+```{r}
+high_cor <- as.data.frame(as.table(cor_all)) |>
+  rename(
+    variable1 = Var1,
+    variable2 = Var2,
+    correlation = Freq
+  ) |>
+  filter(
+    as.character(variable1) <
+      as.character(variable2),
+    abs(correlation) >= 0.7
+  ) |>
+  arrange(desc(abs(correlation)))
+
+high_cor
+```
+
+```{r}
+continuous_vars <- c(
+  "age", "hrt", "meanbp", "resp",
+  "temp", "crea", "sod", "alb"
+)
+
+df |>
+  select(any_of(continuous_vars)) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = value)) +
+  geom_histogram(
+    bins = 30,
+    fill = "steelblue",
+    color = "white",
+    na.rm = TRUE
+  ) +
+  facet_wrap(~ variable, scales = "free", ncol = 3) +
+  labs(
+    title = "Distribution of continuous variables",
+    x = NULL,
+    y = "Frequency"
+  )
+```
+```{r}
+categorical_vars <- c(
+  "sex", "race", "dzgroup", "dzclass", "ca"
+)
+
+df |>
+  select(any_of(categorical_vars)) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "variable",
+    values_to = "category"
+  ) |>
+  ggplot(aes(x = category)) +
+  geom_bar(fill = "steelblue") +
+  facet_wrap(~ variable, scales = "free", ncol = 2) +
+  labs(
+    title = "Distribution of categorical variables",
+    x = NULL,
+    y = "Number of patients"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+```{r}
+continuous_data <- df |>
+  select(any_of(continuous_vars))
+
+cor_matrix <- cor(
+  continuous_data,
+  use = "pairwise.complete.obs",
+  method = "pearson"
+)
+
+corrplot(
+  cor_matrix,
+  method = "color",
+  type = "upper",
+  order = "hclust",
+  addCoef.col = "black",
+  number.cex = 0.7,
+  tl.col = "black",
+  tl.srt = 45,
+  diag = FALSE
+)
+```
+
+
+
+
+# Variable Description
+
+## Variable Overview
+
+Before proceeding with data preprocessing, we examine the 
+structure and characteristics of the variables in the dataset.
+
+```{r}
+#| echo: false
+
+library(dplyr)
+library(DT)
+
+variable_overview <- data.frame(
+  Variable = names(df),
+  Type = sapply(df, function(x) class(x)[1]),
+  Unique_values = sapply(df, n_distinct)
+)
+
+datatable(
+  variable_overview,
+  rownames = FALSE,
+  options = list(
+    pageLength = 10,
+    scrollX = TRUE
+  )
+)
+```
+
+
+## Data Dictionary
+
+The following table provides a comprehensive description of 
+the 48 variables in the SUPPORT2 dataset, including their 
+definitions, categories, statistical types, and units of measurement.
+
+The variable definitions are based on the 
+[UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/880/support2)
+and the [SUPPORT2 documentation](https://hbiostat.org/data/repo/csupport2).
+
+```{r}
+#| echo: false
+
+library(DT)
+
+data_dictionary <- read.table(
+  text = "
+id|Patient identifier|Identifier|Identifier|-
+age|Patient age|Demographic|Continuous|Years
+death|Death during follow-up|Survival outcome|Binary|-
+sex|Patient sex|Demographic|Nominal|-
+hospdead|In-hospital death|Hospital outcome|Binary|-
+slos|Time from study entry to discharge|Hospital outcome|Discrete|Days
+d.time|Observed follow-up duration|Survival outcome|Discrete|Days
+dzgroup|Specific disease group|Clinical|Nominal|-
+dzclass|Broad disease classification|Clinical|Nominal|-
+num.co|Number of comorbid conditions|Clinical|Discrete|Count
+edu|Duration of formal education|Socioeconomic|Discrete|Years
+income|Household income category|Socioeconomic|Ordinal|USD brackets
+scoma|SUPPORT coma severity score|Disease severity|Score|Points
+charges|Hospital billing amount|Healthcare costs|Continuous|USD
+totcst|Cost estimated using cost-to-charge ratios|Healthcare costs|Continuous|USD
+totmcst|Total cost from micro-costing|Healthcare costs|Continuous|USD
+avtisst|Mean therapeutic intervention score over days 3-25|Treatment intensity|Continuous|Points
+race|Patient racial or ethnic group|Demographic|Nominal|-
+sps|SUPPORT physiological severity score|Disease severity|Continuous|Points
+aps|APACHE III acute physiology score|Disease severity|Score|Points
+surv2m|Model-based two-month survival probability|Prognostic estimate|Continuous|Probability
+surv6m|Model-based six-month survival probability|Prognostic estimate|Continuous|Probability
+hday|Hospital day at enrolment|Hospitalisation|Discrete|Days
+diabetes|Presence of diabetes|Comorbidity|Binary|-
+dementia|Presence of dementia|Comorbidity|Binary|-
+ca|Cancer status including metastatic disease|Comorbidity|Categorical|-
+prg2m|Physician-estimated two-month survival probability|Prognostic estimate|Continuous|Probability
+prg6m|Physician-estimated six-month survival probability|Prognostic estimate|Continuous|Probability
+dnr|Do-not-resuscitate order status|Care decision|Nominal|-
+dnrday|Timing of DNR order relative to study entry|Care decision|Discrete|Days
+meanbp|Mean arterial pressure|Vital signs|Continuous|mmHg
+wblc|White blood cell concentration|Laboratory|Continuous|10^3/uL
+hrt|Cardiac rate|Vital signs|Continuous|Beats/min
+resp|Respiratory frequency|Vital signs|Continuous|Breaths/min
+temp|Body temperature|Vital signs|Continuous|Degrees C
+pafi|Arterial oxygen pressure to inspired oxygen fraction ratio|Physiological|Continuous|mmHg
+alb|Serum albumin concentration|Laboratory|Continuous|g/dL
+bili|Serum bilirubin concentration|Laboratory|Continuous|mg/dL
+crea|Serum creatinine concentration|Laboratory|Continuous|mg/dL
+sod|Serum sodium concentration|Laboratory|Continuous|mEq/L
+ph|Arterial blood pH|Laboratory|Continuous|-
+glucose|Blood glucose concentration|Laboratory|Continuous|mg/dL
+bun|Blood urea nitrogen concentration|Laboratory|Continuous|mg/dL
+urine|Urinary output|Physiological|Continuous|mL/day
+adlp|Patient-reported activities of daily living score|Functional status|Score|Points
+adls|Surrogate-reported activities of daily living score|Functional status|Score|Points
+sfdm2|Two-month functional disability category|Functional outcome|Ordinal|-
+adlsc|Imputed and calibrated activities of daily living score|Functional status|Continuous|Points
+",
+  sep = "|",
+  header = FALSE,
+  col.names = c(
+    "Variable",
+    "Description",
+    "Category",
+    "Type",
+    "Unit"
+  ),
+  stringsAsFactors = FALSE,
+  strip.white = TRUE
+)
+
+DT::datatable(
+  data_dictionary,
+  rownames = FALSE,
+  filter = "top",
+  options = list(
+    pageLength = 10,
+    lengthMenu = c(5, 10, 20, 48),
+    scrollX = TRUE,
+    autoWidth = TRUE,
+    dom = "lfrtip"
+  ),
+  class = "stripe hover compact"
+)
+```
+
+## Classification by Modelling Role
+
+To prepare the dataset for survival analysis, the variables 
+are classified according to their role in statistical modelling.
+
+We distinguish between survival outcomes, numerical covariates,
+categorical covariates, existing prognostic estimates, variables
+with potential data leakage, and patient identifiers.
+
+```{r}
+#| echo: false
+
+# Survival outcome
+survival_vars <- c("d.time", "death")
+
+# Numerical covariates
+num_covariates <- c(
+  "age", "num.co", "edu", "scoma",
+  "sps", "aps", "hday", "meanbp",
+  "wblc", "hrt", "resp", "temp",
+  "pafi", "alb", "bili", "crea",
+  "sod", "ph", "glucose", "bun",
+  "urine", "adlp", "adls", "adlsc"
+)
+
+# Categorical covariates
+cat_covariates <- c(
+  "sex", "dzgroup", "dzclass", "income",
+  "race", "diabetes", "dementia", "ca"
+)
+
+# Existing prognostic estimates
+prognostic_vars <- c(
+  "surv2m", "surv6m", "prg2m", "prg6m"
+)
+
+# Potential data leakage
+leakage_vars <- c(
+  "hospdead", "slos", "charges",
+  "totcst", "totmcst", "avtisst",
+  "sfdm2", "dnr", "dnrday"
+)
+
+# Patient identifier
+identifier_vars <- c("id")
+
+# All candidate covariates
+covariates <- c(num_covariates, cat_covariates)
+
+# Classification by modelling role
+variable_groups <- list(
+  "Survival outcome" = survival_vars,
+  "Numerical covariates" = num_covariates,
+  "Categorical covariates" = cat_covariates,
+  "Existing prognostic estimates" = prognostic_vars,
+  "Potential data leakage" = leakage_vars,
+  "Identifier" = identifier_vars
+)
+
+classification_summary <- data.frame(
+  Role = names(variable_groups),
+  Count = lengths(variable_groups),
+  Percentage = round(
+    100 * lengths(variable_groups) / ncol(df), 2
+  ),
+  Variables = sapply(
+    variable_groups, paste, collapse = ", "
+  )
+)
+
+knitr::kable(
+  classification_summary,
+  row.names = FALSE,
+  col.names = c(
+    "Modelling Role",
+    "Number of Variables",
+    "Percentage (%)",
+    "Variables"
+  ),
+  caption = "Classification of variables by modelling role."
+)
+```
+
+A total of 32 candidate covariates are identified, including 
+24 numerical and 8 categorical variables. Existing prognostic
+estimates, patient identifiers, and variables with potential 
+data leakage are excluded from the primary modelling framework.
+
+The final set of covariates will be determined after assessing
+missingness, clinical relevance, and redundancy.
+
+# Data Quality Assessment
+
+Before proceeding with data preprocessing, we assess the 
+quality and consistency of the dataset to identify potential 
+issues that may affect the reliability of subsequent analyses.
+
+## Duplicate Observations
+
+Duplicate observations may introduce bias into statistical 
+analyses. We therefore examine both duplicated rows and 
+duplicated patient identifiers.
+
+```{r}
+#| echo: false
+
+duplicate_summary <- data.frame(
+  Check = c(
+    "Total observations",
+    "Duplicated rows",
+    "Duplicated patient IDs",
+    "Missing patient IDs",
+    "Unique patient IDs"
+  ),
+  Count = c(
+    nrow(df),
+    sum(duplicated(df)),
+    sum(duplicated(df$id) & !is.na(df$id)),
+    sum(is.na(df$id)),
+    dplyr::n_distinct(df$id, na.rm = TRUE)
+  )
+)
+
+knitr::kable(
+  duplicate_summary,
+  caption = "Assessment of duplicate observations."
+)
+```
+
+## Data Type Consistency
+
+The storage type of a variable does not necessarily reflect 
+its statistical nature. Numerical and categorical covariates 
+are therefore examined to identify variables requiring 
+type conversion before modelling.
+
+```{r}
+#| echo: false
+
+type_check <- data.frame(
+  Variable = covariates,
+  Current_Type = sapply(
+    df[covariates],
+    function(x) class(x)[1]
+  ),
+  Expected_Type = ifelse(
+    covariates %in% num_covariates,
+    "Numeric",
+    "Factor"
+  )
+)
+
+type_check$Conversion_Required <- ifelse(
+  type_check$Expected_Type == "Numeric",
+  !sapply(df[covariates], is.numeric),
+  !sapply(df[covariates], is.factor)
+)
+
+DT::datatable(
+  type_check,
+  rownames = FALSE,
+  filter = "top",
+  options = list(
+    pageLength = 10,
+    scrollX = TRUE
+  )
+)
+```
+
+## Invalid and Inconsistent Values
+
+Numerical variables are examined to identify potentially 
+invalid values, inconsistencies, and unusual measurements.
+
+Particular attention is given to physiological measurements, 
+as extreme values may reflect either data quality issues 
+or severe clinical conditions.
+
+```{r}
+#| echo: false
+
+numerical_summary <- data.frame(
+  Variable = num_covariates,
+  Minimum = sapply(
+    df[num_covariates],
+    function(x) {
+      if (all(is.na(x))) NA_real_ else min(x, na.rm = TRUE)
+    }
+  ),
+  Maximum = sapply(
+    df[num_covariates],
+    function(x) {
+      if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
+    }
+  ),
+  Negative_Values = sapply(
+    df[num_covariates],
+    function(x) sum(x < 0, na.rm = TRUE)
+  ),
+  Infinite_Values = sapply(
+    df[num_covariates],
+    function(x) sum(is.infinite(x))
+  )
+)
+
+DT::datatable(
+  numerical_summary,
+  rownames = FALSE,
+  filter = "top",
+  options = list(
+    pageLength = 10,
+    scrollX = TRUE
+  )
+) %>%
+  DT::formatRound(
+    columns = c("Minimum", "Maximum"),
+    digits = 2
+  )
+```
+
+```{r}
+#| echo: false
+
+validity_checks <- data.frame(
+  Check = c(
+    "Non-positive age",
+    "Negative number of comorbidities",
+    "Negative education duration",
+    "Non-positive heart rate",
+    "Non-positive respiratory rate",
+    "Non-positive mean arterial pressure",
+    "Negative urine output",
+    "Invalid diabetes indicator",
+    "Invalid dementia indicator"
+  ),
+  Count = c(
+    sum(df$age <= 0, na.rm = TRUE),
+    sum(df$num.co < 0, na.rm = TRUE),
+    sum(df$edu < 0, na.rm = TRUE),
+    sum(df$hrt <= 0, na.rm = TRUE),
+    sum(df$resp <= 0, na.rm = TRUE),
+    sum(df$meanbp <= 0, na.rm = TRUE),
+    sum(df$urine < 0, na.rm = TRUE),
+    sum(!df$diabetes %in% c(0, 1) & !is.na(df$diabetes)),
+    sum(!df$dementia %in% c(0, 1) & !is.na(df$dementia))
+  )
+)
+
+knitr::kable(
+  validity_checks,
+  caption = "Screening for potentially invalid values."
+)
+```
+
+## Survival Outcome Validation
+
+The survival response is defined by the observed follow-up 
+time (`d.time`) and the event indicator (`death`).
+
+Before constructing the survival object, we verify that 
+follow-up times are valid and that the event indicator 
+is correctly encoded.
+
+```{r}
+#| echo: false
+
+survival_checks <- data.frame(
+  Check = c(
+    "Missing follow-up times",
+    "Missing event indicators",
+    "Negative follow-up times",
+    "Zero follow-up times",
+    "Infinite follow-up times",
+    "Invalid event indicators"
+  ),
+  Count = c(
+    sum(is.na(df$d.time)),
+    sum(is.na(df$death)),
+    sum(df$d.time < 0, na.rm = TRUE),
+    sum(df$d.time == 0, na.rm = TRUE),
+    sum(is.infinite(df$d.time)),
+    sum(!df$death %in% c(0, 1) & !is.na(df$death))
+  )
+)
+
+knitr::kable(
+  survival_checks,
+  caption = "Validation of survival outcome variables."
+)
+```
+
+```{r}
+#| echo: false
+
+event_summary <- data.frame(
+  Status = c(
+    "Death",
+    "Right-censored"
+  ),
+  Count = c(
+    sum(df$death == 1, na.rm = TRUE),
+    sum(df$death == 0, na.rm = TRUE)
+  )
+)
+
+event_summary$Percentage <- round(
+  100 * event_summary$Count / sum(event_summary$Count),
+  2
+)
+
+knitr::kable(
+  event_summary,
+  caption = "Distribution of observed events and censoring."
+)
+```
+
+```{r}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 3.5
+#| fig-align: center
+
+library(ggplot2)
+
+ggplot(
+  event_summary,
+  aes(x = Status, y = Count, fill = Status)
+) +
+  geom_col(width = 0.55) +
+  geom_text(
+    aes(label = paste0(Count, " (", Percentage, "%)")),
+    vjust = -0.5,
+    size = 4
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Death" = "#25466A",
+      "Right-censored" = "#648FB5"
+    )
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Event and Censoring Distribution",
+    x = NULL,
+    y = "Number of Patients"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "none",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(
+      face = "bold",
+      color = "#1E3A5F"
+    )
+  )
+```
+
+```{r}
+library(tidyr)
+
+df_surv |>
+  select(all_of(num_covariates)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(x = value)) +
+  geom_histogram(bins = 30, fill = "#25466A") +
+  facet_wrap(~ name, scales = "free", ncol = 4) +
+  theme_minimal()
+```
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(forcats)
+library(survival)
+library(survminer)
+library(corrplot)
+
+df_surv <- readRDS("data/df_surv.rds")
+vars <- readRDS("data/variable_groups.rds")
+
+# All patients are kept; missing categories are shown as "unknown"
+d <- df_surv |>
+  mutate(across(all_of(vars$cat_covariates),
+                ~ fct_na_value_to_level(.x, level = "unknown")))
+d <- droplevels(df_surv)
+dim(d)
+```
+
+# Distributions
+
+## Numerical variables
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+d |>
+  select(all_of(vars$num_covariates)) |>
+  pivot_longer(everything()) |>
+  filter(!is.na(value)) |>
+  ggplot(aes(value)) +
+  geom_histogram(bins = 30) +
+  facet_wrap(~ name, scales = "free", ncol = 4)
+```
+
+## Categorical variables
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+d |>
+  select(all_of(vars$cat_covariates)) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(y = value)) +
+  geom_bar() +
+  facet_wrap(~ name, scales = "free", ncol = 2)
+```
+
+# Correlation between variables
+
+Categorical variables are converted to dummy variables. Correlations use all
+pairs of observed values.
+
+```{r}
+#| fig-width: 11
+#| fig-height: 11
+mf <- model.frame(~ ., data = d[vars$covariates], na.action = na.pass)
+X <- model.matrix(~ ., data = mf)[, -1]
+C <- cor(X, use = "pairwise.complete.obs")
+
+corrplot(C, method = "color", type = "lower", tl.col = "black", tl.cex = 0.7)
+
+# Pairs with the strongest correlations
+as.data.frame(as.table(C)) |>
+  filter(as.integer(Var1) > as.integer(Var2), abs(Freq) > 0.4) |>
+  arrange(desc(abs(Freq)))
+```
+
+# Survival curves by group
+
+```{r}
+#| results: asis
+for (v in vars$cat_covariates) {
+  cat("\n\n## ", v, "\n\n")
+  f <- as.formula(paste("Surv(d.time, death) ~", v))
+  fit <- surv_fit(f, data = d)
+  p <- ggsurvplot(fit, data = d, censor = FALSE,
+                  xlab = "Days", legend = "right")
+  print(p$plot)
+  cat("\n\n")
+}
+```
+
+# Log-rank tests
+
+```{r}
+logrank <- lapply(vars$cat_covariates, function(v) {
+  f <- as.formula(paste("Surv(d.time, death) ~", v))
+  test <- survdiff(f, data = d)
+  df_test <- length(test$n) - 1
+  data.frame(
+    Variable = v,
+    Chisq = round(test$chisq, 1),
+    df = df_test,
+    p_value = format.pval(
+      pchisq(test$chisq, df_test, lower.tail = FALSE),
+      digits = 3, eps = 1e-16
+    )
+  )
+}) |> bind_rows()
+
+knitr::kable(logrank, caption = "Log-rank tests by categorical variable.")
+```

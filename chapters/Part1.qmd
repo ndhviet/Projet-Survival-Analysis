@@ -1,0 +1,507 @@
+---
+title: "Part I: Data Understanding and Preparation"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-12"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+format: html
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+---
+
+# Background and Clinical Context
+According to Kaggle, the SUPPORT2 dataset contains information on 9,105 seriously ill hospitalized patients from five medical centers in the United States, recruited during two study phases: 1989–1991 and 1992–1994.
+
+The patients belong to nine disease categories, including respiratory failure, heart failure, cancer, and multiple organ system failure. The main objective is to estimate two-month and six-month survival probabilities based on physiological characteristics, demographic information, and disease severity.
+
+This study addresses concerns regarding the loss of patient autonomy and control over medical decisions at the end of life, highlighting the importance of survival prediction in clinical decision-making.
+
+
+## Dataset Description
+
+The SUPPORT2 dataset consists of **9,105 observations** and **48 variables**. 
+Each observation corresponds to an individual hospitalized patient.
+
+The dataset includes several types of information:
+
+- **Demographic characteristics:** age, sex, race, and socioeconomic information.
+- **Clinical characteristics:** disease categories, comorbidities, and medical conditions.
+- **Physiological measurements:** vital signs and laboratory measurements.
+- **Disease severity:** physiological and prognostic scores.
+- **Survival outcomes:** follow-up duration and mortality status.
+
+For the survival analysis, the two main outcome variables are:
+
+| Variable | Description |
+|----------|-------------|
+| `d.time` | Observed survival or follow-up time in days. |
+| `death` | Event indicator (1 = death, 0 = right-censored). |
+
+The dataset also contains missing values across several variables, 
+which require careful assessment and appropriate handling before 
+statistical modelling.
+
+
+## Loading the data 
+```{r}
+library(readr)
+df <- read_csv("data/proj_surv.csv", show_col_types = FALSE)
+
+dim(df) # 9105 x 48
+names(df)
+head(df, 3)
+```
+
+## Outcome Columns
+
+```{r}
+table(df$death)
+summary(df$d.time)
+summary(df$slos)
+```
+
+```{r}
+#| include: false
+stopifnot(
+  all(is.finite(df$d.time)),
+  all(df$d.time > 0),
+  all(df$death %in% c(0, 1))
+)
+```
+
+All follow-up times are positive and finite, the event indicator is correctly encoded, and neither outcome variable has missing values.
+
+```{r}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 3.5
+#| fig-align: center
+
+library(ggplot2)
+event_summary <- data.frame(
+  Status = c("Death","Right-censored"),
+  Count = c(sum(df$death == 1, na.rm = TRUE),sum(df$death == 0, na.rm = TRUE))
+)
+
+event_summary$Percentage <- round(100 * event_summary$Count / sum(event_summary$Count),2)
+
+ggplot(event_summary,aes(x = Status, y = Count, fill = Status)) +
+  geom_col(width = 0.55) +
+  geom_text(aes(label = paste0(Count, " (", Percentage, "%)")),vjust = -0.5,size = 4) +
+  scale_fill_manual(values = c("Death" = "#25466A","Right-censored" = "#648FB5")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(title = "Event and Censoring Distribution",x = NULL,y = "Number of Patients") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none",panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold",color = "#1E3A5F"))
+```
+
+
+Among the 9,105 patients, 68.11% died during follow-up and 31.89% were right-censored. The follow-up time ranges from 3 to 2,029 days, with a median of 233 days and a mean of 478.4 days, indicating a right-skewed distribution. The median time from study entry to discharge is 11 days.
+
+# Variable Description
+
+## Variable Overview
+
+Before proceeding with data preprocessing, we examine the 
+structure and characteristics of the variables in the dataset.
+
+```{r}
+#| echo: false
+
+library(dplyr)
+library(DT)
+
+variable_overview <- data.frame(
+  Variable = names(df),
+  Type = sapply(df, function(x) class(x)[1]),
+  Unique_values = sapply(df, n_distinct)
+)
+
+datatable(
+  variable_overview,
+  rownames = FALSE,
+  options = list(
+    pageLength = 10,
+    scrollX = TRUE
+  )
+)
+```
+
+
+## Data Dictionary
+
+The following table provides a comprehensive description of 
+the 48 variables in the SUPPORT2 dataset, including their 
+definitions, categories, statistical types, and units of measurement.
+
+The variable definitions are based on the 
+[UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/880/support2)
+and the [SUPPORT2 documentation](https://hbiostat.org/data/repo/csupport2).
+
+```{r}
+#| echo: false
+
+library(DT)
+
+data_dictionary <- read.table(
+  text = "
+id|Patient identifier|Identifier|Identifier|-
+age|Patient age|Demographic|Continuous|Years
+death|Death during follow-up|Survival outcome|Binary|-
+sex|Patient sex|Demographic|Nominal|-
+hospdead|In-hospital death|Hospital outcome|Binary|-
+slos|Time from study entry to discharge|Hospital outcome|Discrete|Days
+d.time|Observed follow-up duration|Survival outcome|Discrete|Days
+dzgroup|Specific disease group|Clinical|Nominal|-
+dzclass|Broad disease classification|Clinical|Nominal|-
+num.co|Number of comorbid conditions|Clinical|Discrete|Count
+edu|Duration of formal education|Socioeconomic|Discrete|Years
+income|Household income category|Socioeconomic|Ordinal|USD brackets
+scoma|SUPPORT coma severity score|Disease severity|Score|Points
+charges|Hospital billing amount|Healthcare costs|Continuous|USD
+totcst|Cost estimated using cost-to-charge ratios|Healthcare costs|Continuous|USD
+totmcst|Total cost from micro-costing|Healthcare costs|Continuous|USD
+avtisst|Mean therapeutic intervention score over days 3-25|Treatment intensity|Continuous|Points
+race|Patient racial or ethnic group|Demographic|Nominal|-
+sps|SUPPORT physiological severity score|Disease severity|Continuous|Points
+aps|APACHE III acute physiology score|Disease severity|Score|Points
+surv2m|Model-based two-month survival probability|Prognostic estimate|Continuous|Probability
+surv6m|Model-based six-month survival probability|Prognostic estimate|Continuous|Probability
+hday|Hospital day at enrolment|Hospitalisation|Discrete|Days
+diabetes|Presence of diabetes|Comorbidity|Binary|-
+dementia|Presence of dementia|Comorbidity|Binary|-
+ca|Cancer status including metastatic disease|Comorbidity|Categorical|-
+prg2m|Physician-estimated two-month survival probability|Prognostic estimate|Continuous|Probability
+prg6m|Physician-estimated six-month survival probability|Prognostic estimate|Continuous|Probability
+dnr|Do-not-resuscitate order status|Care decision|Nominal|-
+dnrday|Timing of DNR order relative to study entry|Care decision|Discrete|Days
+meanbp|Mean arterial pressure|Vital signs|Continuous|mmHg
+wblc|White blood cell concentration|Laboratory|Continuous|10^3/uL
+hrt|Cardiac rate|Vital signs|Continuous|Beats/min
+resp|Respiratory frequency|Vital signs|Continuous|Breaths/min
+temp|Body temperature|Vital signs|Continuous|Degrees C
+pafi|Arterial oxygen pressure to inspired oxygen fraction ratio|Physiological|Continuous|mmHg
+alb|Serum albumin concentration|Laboratory|Continuous|g/dL
+bili|Serum bilirubin concentration|Laboratory|Continuous|mg/dL
+crea|Serum creatinine concentration|Laboratory|Continuous|mg/dL
+sod|Serum sodium concentration|Laboratory|Continuous|mEq/L
+ph|Arterial blood pH|Laboratory|Continuous|-
+glucose|Blood glucose concentration|Laboratory|Continuous|mg/dL
+bun|Blood urea nitrogen concentration|Laboratory|Continuous|mg/dL
+urine|Urinary output|Physiological|Continuous|mL/day
+adlp|Patient-reported activities of daily living score|Functional status|Score|Points
+adls|Surrogate-reported activities of daily living score|Functional status|Score|Points
+sfdm2|Two-month functional disability category|Functional outcome|Ordinal|-
+adlsc|Imputed and calibrated activities of daily living score|Functional status|Continuous|Points
+",
+  sep = "|",
+  header = FALSE,
+  col.names = c(
+    "Variable",
+    "Description",
+    "Category",
+    "Type",
+    "Unit"
+  ),
+  stringsAsFactors = FALSE,
+  strip.white = TRUE
+)
+
+DT::datatable(
+  data_dictionary,
+  rownames = FALSE,
+  filter = "top",
+  options = list(
+    pageLength = 10,
+    lengthMenu = c(5, 10, 20, 48),
+    scrollX = TRUE,
+    autoWidth = TRUE,
+    dom = "lfrtip"
+  ),
+  class = "stripe hover compact"
+)
+```
+
+## Classification by Modelling Role
+
+To prepare the dataset for survival analysis, the variables 
+are classified according to their role in statistical modelling.
+
+We distinguish between survival outcomes, numerical covariates,
+categorical covariates, potentially redundant variables, existing prognostic estimates, variables
+with potential data leakage, and patient identifiers.
+
+```{r}
+#| echo: false
+
+# Survival outcome
+survival_vars <- c("d.time", "death")
+
+# Numerical covariates
+num_covariates <- c(
+  "age", "num.co", "edu", "scoma",
+  "hday", "meanbp",
+  "wblc", "hrt", "resp", "temp",
+  "pafi", "alb", "bili", "crea",
+  "sod", "ph", "glucose", "bun",
+  "urine", "adlsc"
+)
+
+# Categorical covariates
+cat_covariates <- c(
+  "sex", "dzclass", "income",
+  "race", "diabetes", "dementia", "ca"
+)
+
+# Potentially redundant variables
+redundant_vars <- c("dzgroup", "sps", "aps", "adlp", "adls")
+
+# Existing prognostic estimates
+prognostic_vars <- c(
+  "surv2m", "surv6m", "prg2m", "prg6m"
+)
+
+# Potential data leakage
+leakage_vars <- c(
+  "hospdead", "slos", "charges",
+  "totcst", "totmcst", "avtisst",
+  "sfdm2", "dnr", "dnrday"
+)
+
+# Patient identifier
+identifier_vars <- c("id")
+
+# All candidate covariates
+covariates <- c(num_covariates, cat_covariates)
+
+# Classification by modelling role
+variable_groups <- list(
+  "Survival outcome" = survival_vars,
+  "Numerical covariates" = num_covariates,
+  "Categorical covariates" = cat_covariates,
+  "Potentially redundant variables" = redundant_vars,
+  "Existing prognostic estimates" = prognostic_vars,
+  "Potential data leakage" = leakage_vars,
+  "Identifier" = identifier_vars
+)
+
+classification_summary <- data.frame(
+  Role = names(variable_groups),
+  Count = lengths(variable_groups),
+  Variables = sapply(
+    variable_groups, paste, collapse = ", "
+  )
+)
+
+knitr::kable(
+  classification_summary,
+  row.names = FALSE,
+  col.names = c(
+    "Modelling Role",
+    "Number of Variables",
+    "Variables"
+  ),
+  caption = "Classification of variables by modelling role."
+)
+```
+
+To reduce model complexity and potential redundancy, a preliminary selection is based on variable definitions. The broad disease classification (`dzclass`) is retained instead of `dzgroup`. Composite severity scores (`sps`, `aps`) are excluded in favour of individual clinical measurements. The calibrated functional status score (`adlsc`) is retained provisionally instead of `adlp` and `adls`, subject to confirmation of its availability at the prediction time.
+
+A total of 27 candidate covariates are retained, including 20 numerical and 7 categorical variables. Existing prognostic estimates, patient identifiers, and variables with potential data leakage are excluded from the primary modelling framework.
+
+# Data Quality Assessment
+
+Before proceeding with data preprocessing, we assess the 
+quality and consistency of the dataset to identify potential 
+issues that may affect the reliability of subsequent analyses.
+
+## Duplicate Observations
+
+Duplicate observations may introduce bias into statistical 
+analyses. We therefore examine both duplicated rows and 
+duplicated patient identifiers.
+
+```{r}
+#| echo: false
+
+duplicate_summary <- data.frame(
+  Check = c(
+    "Total observations",
+    "Duplicated rows",
+    "Duplicated patient IDs",
+    "Missing patient IDs",
+    "Unique patient IDs"
+  ),
+  Count = c(
+    nrow(df),
+    sum(duplicated(df)),
+    sum(duplicated(df$id) & !is.na(df$id)),
+    sum(is.na(df$id)),
+    dplyr::n_distinct(df$id, na.rm = TRUE)
+  )
+)
+
+knitr::kable(
+  duplicate_summary,
+  caption = "Assessment of duplicate observations."
+)
+```
+
+## Data Type Consistency
+
+The storage type of a variable does not necessarily reflect its statistical nature. Categorical covariates are therefore converted to factors before subsequent analyses. Household income is ordinal, so its levels are listed from the lowest to the highest bracket; the factor is kept unordered so that Cox models compare each bracket with the lowest one.
+
+```{r}
+#| echo: false
+stopifnot(all(sapply(df[num_covariates], is.numeric)))
+df <- df |> mutate(across(all_of(cat_covariates), as.factor))
+
+income_levels <- c("under $11k", "$11-$25k", "$25-$50k", ">$50k")
+stopifnot(all(na.omit(as.character(df$income)) %in% income_levels))
+df$income <- factor(as.character(df$income), levels = income_levels)
+
+str(df[cat_covariates], give.attr = FALSE)
+```
+
+## Invalid and Inconsistent Values
+
+Numerical covariates are screened for potentially invalid values. Unusual physiological measurements may reflect either data quality issues or severe clinical conditions.
+
+```{r}
+#| echo: false
+
+numerical_summary <- data.frame(
+  Variable = num_covariates,
+  Minimum = sapply(df[num_covariates], min, na.rm = TRUE),
+  Maximum = sapply(df[num_covariates], max, na.rm = TRUE)
+)
+
+DT::datatable(numerical_summary, rownames = FALSE,
+              options = list(pageLength = 10)) |>
+  DT::formatRound(c("Minimum", "Maximum"), digits = 2)
+```
+
+```{r}
+#| echo: false
+
+validity_checks <- data.frame(
+  Check = c(
+    "Non-positive age",
+    "Negative number of comorbidities",
+    "Negative education duration",
+    "Non-positive heart rate",
+    "Non-positive respiratory rate",
+    "Non-positive mean arterial pressure",
+    "Negative urine output",
+    "Infinite numerical values",
+    "Invalid diabetes indicator",
+    "Invalid dementia indicator"
+  ),
+  Count = c(
+    sum(df$age <= 0, na.rm = TRUE),
+    sum(df$num.co < 0, na.rm = TRUE),
+    sum(df$edu < 0, na.rm = TRUE),
+    sum(df$hrt <= 0, na.rm = TRUE),
+    sum(df$resp <= 0, na.rm = TRUE),
+    sum(df$meanbp <= 0, na.rm = TRUE),
+    sum(df$urine < 0, na.rm = TRUE),
+    sum(sapply(df[num_covariates], function(x) sum(is.infinite(x)))),
+    sum(!df$diabetes %in% c(0, 1) & !is.na(df$diabetes)),
+    sum(!df$dementia %in% c(0, 1) & !is.na(df$dementia))
+  )
+)
+
+knitr::kable(
+  validity_checks,
+  caption = "Screening for potentially invalid values."
+)
+```
+
+Non-positive values were identified in heart rate (83), respiratory rate (65), and mean arterial pressure (51). Zero heart rate and mean arterial pressure are considered implausible and recoded as missing. Zero respiratory rate is retained and flagged for further investigation.
+
+```{r}
+df <- df |> mutate(across(c(hrt, meanbp), ~ na_if(.x, 0)))
+```
+
+Overall, only a few implausible values were detected; no patient is removed at this stage.
+
+
+## Missing Values
+
+```{r}
+library(naniar)
+library(ggplot2)
+
+gg_miss_var(df[c(survival_vars, covariates)], show_pct = TRUE) +
+  labs(title = "Missing values by variable") + theme_minimal()
+
+miss <- sort(colMeans(is.na(df[covariates])), decreasing = TRUE)
+```
+
+The three variables with the highest proportion of missing values are `r paste0(names(miss)[1:3], " (", round(100 * miss[1:3], 1), "%)", collapse = ", ")`. Because missing values are spread over several variables, restricting the analysis to complete cases would discard many patients and could introduce bias.
+
+# Preparation of the Analysis Datasets
+
+## Main Dataset
+
+```{r}
+df_surv <- df |> select(all_of(c(survival_vars, covariates)))
+dim(df_surv)
+n_complete <- sum(complete.cases(df_surv))
+pct_complete <- 100 * mean(complete.cases(df_surv))
+n_complete
+pct_complete
+```
+
+Among the `r nrow(df_surv)` patients, `r n_complete` (`r round(pct_complete, 2)`%) have complete observations across all selected variables. Missing values are retained in the main analysis dataset. Imputation and model development will be performed after the training/test split.
+
+## Descriptive Summary
+
+```{r}
+library(gtsummary)
+
+df_surv |>
+  select(-d.time) |>
+  tbl_summary(by = death) |>
+  add_overall()
+```
+
+## Complete-Case Dataset
+
+A second version is prepared to assess the impact of missing values. Variables with more than 40% missing values are first removed, and only complete observations are then kept. This threshold is a pragmatic choice.
+
+```{r}
+keep <- colMeans(is.na(df_surv)) <= 0.40
+names(df_surv)[!keep]
+
+df_cc <- na.omit(df_surv[, keep])
+dim(df_cc)
+```
+
+## Saving the Prepared Datasets
+
+To facilitate project management across multiple files, the prepared datasets and variable groups are saved in RDS format, allowing them to be easily imported and reused in subsequent analyses.
+
+```{r}
+saveRDS(df_surv, "data/df_surv.rds")
+saveRDS(df_cc, "data/df_cc.rds")
+saveRDS(list(
+  survival_vars = survival_vars,
+  num_covariates = num_covariates,
+  cat_covariates = cat_covariates,
+  covariates = covariates
+), "data/variable_groups.rds")
+```

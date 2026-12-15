@@ -17,13 +17,13 @@ website:
       - href: index.qmd
         text: Accueil
       - href: chapters/Part1.qmd
-        text: "Exploration"
+        text: "Data Preparation"
       - href: chapters/Part2.qmd
-        text: "Qualité et Préparation"
+        text: "EDA"
       - href: chapters/Part3.qmd
-        text: "Modèles supervisés"
+        text: "Statistical Modelling"
       - href: chapters/Part4.qmd
-        text: "Comparaison des modèles"
+        text: "Additional Analyses"
       - href: chapters/Part5.qmd
         text: "Conclusion"
 
@@ -50,12 +50,12 @@ website:
       collapse-level: 2
       contents:
         - href: chapters/TD_labs/index.qmd
-          text: "Overview"
-        - href: chapters/TD_labs/Lap1.qmd
+          text: "Practice Exercises"
+        - href: chapters/TD_labs/Lab1.qmd
           text: "Lab 1"
-        - href: labs/lab2.qmd
+        - href: chapters/TD_labs/Lab2.qmd
           text: "Lab 2"
-        - href: labs/lab3.qmd
+        - href: chapters/TD_labs/Lab3.qmd
           text: "Lab 3"
 
 format:

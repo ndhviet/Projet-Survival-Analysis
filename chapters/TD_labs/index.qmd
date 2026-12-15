@@ -1,0 +1,44 @@
+---
+title: "Survival and Longitudinal Data Analysis — Practical Labs"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-10-27"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+toc: false
+page-layout: full
+title-block-style: default
+---
+
+# Course Overview
+
+Survival and Longitudinal Data Analysis is a course taught
+by Professor Juhyun Park as part of the second-year
+Master's programme in Data Science: Health, Insurance
+and Finance at Université Paris-Saclay.
+
+::: callout-note
+## Course Information
+
+- **University:** Université Paris-Saclay
+- **Degree:** Master Mathématiques et Applications
+- **Programme:** Master 2 — Data Science: Health,
+  Insurance and Finance
+- **Professor:** Juhyun Park
+- **Academic Year:** 2026–2027
+:::
+
+# Practical Labs
+
+This section presents the practical exercises and their
+solutions, illustrating the statistical methods introduced
+during the course through theoretical exercises, data
+analysis and implementation in R.
+
+- [Lab 1](Lab1.qmd)
+- [Lab 2](Lab2.qmd)
+- [Lab 3](Lab3.qmd)
+

@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NGUYEN Duc Hoang Viet">
+
+<title>Part II: Exploratory Data Analysis – Projet Survival Data Analysis</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../assets/favicon-survival.svg" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-6a7427244e6a5091c74fbfe481251d30.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../assets/custom.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../assets/favicon-survival.svg" alt="Survival Analysis Logo" class="navbar-logo light-content">
+    <img src="../assets/favicon-survival.svg" alt="Survival Analysis Logo" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Projet Survival Data Analysis</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Accueil</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part1.html"> 
+<span class="menu-text">Data Preparation</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../chapters/Part2.html" aria-current="page"> 
+<span class="menu-text">EDA</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part3.html"> 
+<span class="menu-text">Statistical Modelling</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part4.html"> 
+<span class="menu-text">Additional Analyses</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../chapters/Part5.html"> 
+<span class="menu-text">Conclusion</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/ndhviet/Projet-Survival-Analysis" target="_blank"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://ndhviet.github.io/" target="_blank"> 
+<span class="menu-text">Viet’s Portfolio</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/hoang-viet1810/?isSelfProfile=false" target="_blank"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#loading-the-prepared-dataset" id="toc-loading-the-prepared-dataset" class="nav-link active" data-scroll-target="#loading-the-prepared-dataset"><span class="header-section-number">1</span> Loading the Prepared Dataset</a></li>
+  <li><a href="#descriptive-analysis" id="toc-descriptive-analysis" class="nav-link" data-scroll-target="#descriptive-analysis"><span class="header-section-number">2</span> Descriptive Analysis</a>
+  <ul class="collapse">
+  <li><a href="#numerical-covariates" id="toc-numerical-covariates" class="nav-link" data-scroll-target="#numerical-covariates"><span class="header-section-number">2.1</span> Numerical Covariates</a></li>
+  <li><a href="#numerical-covariates-by-event-status" id="toc-numerical-covariates-by-event-status" class="nav-link" data-scroll-target="#numerical-covariates-by-event-status"><span class="header-section-number">2.2</span> Numerical Covariates by Event Status</a></li>
+  <li><a href="#categorical-covariates" id="toc-categorical-covariates" class="nav-link" data-scroll-target="#categorical-covariates"><span class="header-section-number">2.3</span> Categorical Covariates</a></li>
+  </ul></li>
+  <li><a href="#correlation-and-dependence-analysis" id="toc-correlation-and-dependence-analysis" class="nav-link" data-scroll-target="#correlation-and-dependence-analysis"><span class="header-section-number">3</span> Correlation and Dependence Analysis</a>
+  <ul class="collapse">
+  <li><a href="#dummy-encoding" id="toc-dummy-encoding" class="nav-link" data-scroll-target="#dummy-encoding"><span class="header-section-number">3.1</span> Dummy Encoding</a></li>
+  <li><a href="#correlation-matrix" id="toc-correlation-matrix" class="nav-link" data-scroll-target="#correlation-matrix"><span class="header-section-number">3.2</span> Correlation Matrix</a></li>
+  </ul></li>
+  <li><a href="#estimated-survival-functions-kaplanmeier" id="toc-estimated-survival-functions-kaplanmeier" class="nav-link" data-scroll-target="#estimated-survival-functions-kaplanmeier"><span class="header-section-number">4</span> Estimated Survival Functions (Kaplan–Meier)</a>
+  <ul class="collapse">
+  <li><a href="#sex" id="toc-sex" class="nav-link" data-scroll-target="#sex"><span class="header-section-number">4.1</span> sex</a></li>
+  <li><a href="#dzclass" id="toc-dzclass" class="nav-link" data-scroll-target="#dzclass"><span class="header-section-number">4.2</span> dzclass</a></li>
+  <li><a href="#income" id="toc-income" class="nav-link" data-scroll-target="#income"><span class="header-section-number">4.3</span> income</a></li>
+  <li><a href="#race" id="toc-race" class="nav-link" data-scroll-target="#race"><span class="header-section-number">4.4</span> race</a></li>
+  <li><a href="#diabetes" id="toc-diabetes" class="nav-link" data-scroll-target="#diabetes"><span class="header-section-number">4.5</span> diabetes</a></li>
+  <li><a href="#dementia" id="toc-dementia" class="nav-link" data-scroll-target="#dementia"><span class="header-section-number">4.6</span> dementia</a></li>
+  <li><a href="#ca" id="toc-ca" class="nav-link" data-scroll-target="#ca"><span class="header-section-number">4.7</span> ca</a></li>
+  </ul></li>
+  <li><a href="#log-rank-tests" id="toc-log-rank-tests" class="nav-link" data-scroll-target="#log-rank-tests"><span class="header-section-number">5</span> Log-rank Tests</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<style>
+  /* ==========================================
+     LOADING SCREEN - CLINICAL NAVY
+     ========================================== */
+
+  .loading-screen {
+    position: fixed;
+    inset: 0;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    transition: opacity .8s ease, visibility .6s ease;
+  }
+
+  .loading-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* ==========================================
+     ANIMATED RINGS
+     ========================================== */
+
+  .ls-ring {
+    width: clamp(120px, 24vw, 170px);
+    height: clamp(120px, 24vw, 170px);
+    border-radius: 50%;
+    position: relative;
+    margin-bottom: 32px;
+  }
+
+  .ls-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 5px solid transparent;
+    border-top-color: #2563EB;
+    border-right-color: #93C5FD;
+    animation: lsSpin 1.1s linear infinite;
+  }
+
+  .ls-ring::after {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-bottom-color: #1E3A5F;
+    border-left-color: #0D9488;
+    animation: lsSpin .75s linear infinite reverse;
+  }
+
+  @keyframes lsSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ==========================================
+     MEDICAL HEART ICON
+     ========================================== */
+
+  .ls-ring-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 46%;
+    height: 46%;
+  }
+
+  .ls-ring-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ==========================================
+     AUTHOR NAME
+     ========================================== */
+
+  .ls-made {
+    font-size: clamp(18px, 4.4vw, 34px);
+    font-weight: 800;
+    letter-spacing: .05em;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488,
+      #1E3A5F
+    );
+
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    animation:
+      lsFadeIn .8s ease .1s both,
+      lsTextFlow 3s linear infinite;
+
+    margin-bottom: 10px;
+    text-align: center;
+    padding: 0 14px;
+    max-width: 94vw;
+  }
+
+  @keyframes lsTextFlow {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    100% {
+      background-position: 300% 50%;
+    }
+  }
+
+  /* ==========================================
+     PROJECT TITLE
+     ========================================== */
+
+  .ls-proj {
+    font-size: clamp(12px, 2.8vw, 17px);
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #334155;
+    margin-bottom: 28px;
+    animation: lsFadeIn .8s ease .25s both;
+    text-align: center;
+    padding: 0 14px;
+  }
+
+  @keyframes lsFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ==========================================
+     PROGRESS BAR
+     ========================================== */
+
+  .ls-bar-wrap {
+    width: clamp(180px, 40vw, 260px);
+    height: 3px;
+    background: #E2E8F0;
+    border-radius: 2px;
+    overflow: hidden;
+    animation: lsFadeIn .8s ease .35s both;
+  }
+
+  .ls-bar {
+    height: 100%;
+    width: 0%;
+
+    background: linear-gradient(
+      90deg,
+      #1E3A5F,
+      #2563EB,
+      #0D9488
+    );
+
+    border-radius: 2px;
+    transition: width .12s linear;
+  }
+
+  /* Hide intro on subsequent pages */
+
+  html.ls-seen .loading-screen {
+    display: none !important;
+  }
+
+  /* Accessibility */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ls-ring::before,
+    .ls-ring::after,
+    .ls-made,
+    .ls-proj,
+    .ls-bar-wrap {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    var isReload = nav && nav.type === 'reload';
+
+    if (
+      sessionStorage.getItem('survivalIntroSeen') &&
+      !isReload
+    ) {
+      document.documentElement.classList.add('ls-seen');
+    } else {
+      sessionStorage.setItem('survivalIntroSeen', '1');
+    }
+  } catch (e) {}
+</script>
+
+<div class="loading-screen" id="loadingScreen">
+
+  <div class="ls-ring">
+
+    <div class="ls-ring-icon">
+
+      <svg viewbox="0 0 24 24" fill="none" stroke="#1E3A5F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Survival Analysis Logo">
+
+        <!-- Heart outline -->
+
+        <path d="
+          M20.84 4.61
+          a5.5 5.5 0 0 0 -7.78 0
+          L12 5.67
+          l-1.06 -1.06
+          a5.5 5.5 0 0 0 -7.78 7.78
+          l1.06 1.06
+          L12 21.23
+          l7.78 -7.78
+          1.06 -1.06
+          a5.5 5.5 0 0 0 0 -7.78
+          Z
+        "></path>
+
+        <!-- ECG heartbeat -->
+
+        <path d="M3 12 H7 L9 8 L12 16 L15 10 L17 12 H21" stroke="#2563EB"></path>
+
+      </svg>
+
+    </div>
+
+  </div>
+
+  <div class="ls-made">
+    NGUYEN DUC HOANG VIET
+  </div>
+
+  <div class="ls-proj">
+    Projet Survival Analysis
+  </div>
+
+  <div class="ls-bar-wrap">
+    <div class="ls-bar" id="loadingBar"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+
+  var bar = document.getElementById('loadingBar');
+  var screen = document.getElementById('loadingScreen');
+
+  if (!bar || !screen) return;
+
+  if (document.documentElement.classList.contains('ls-seen')) {
+    return;
+  }
+
+  var progress = 0;
+
+  var interval = setInterval(function () {
+
+    progress += Math.random() * 18;
+    progress = Math.min(progress, 90);
+
+    bar.style.width = progress + '%';
+
+  }, 90);
+
+  function finishLoading() {
+
+    clearInterval(interval);
+
+    bar.style.width = '100%';
+
+    setTimeout(function () {
+      screen.classList.add('fade-out');
+    }, 900);
+
+  }
+
+  if (document.readyState === 'complete') {
+    finishLoading();
+  } else {
+    window.addEventListener('load', finishLoading, {
+      once: true
+    });
+  }
+
+})();
+</script>
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Part II: Exploratory Data Analysis</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>NGUYEN Duc Hoang Viet </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">27/10/2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="loading-the-prepared-dataset" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Loading the Prepared Dataset</h1>
+<p>Missing values in categorical variables are shown as a separate <code>unknown</code> group. White is used as the reference category for <code>race</code>, and “no cancer” for <code>ca</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(forcats)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>df_surv <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/df_surv.rds"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>variable_groups <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/variable_groups.rds"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>survival_vars <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>survival_vars</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>num_covariates <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>num_covariates</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>cat_covariates <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>cat_covariates</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>covariates <span class="ot">&lt;-</span> variable_groups<span class="sc">$</span>covariates</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>df_surv <span class="ot">&lt;-</span> df_surv <span class="sc">|&gt;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">all_of</span>(cat_covariates),</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span> <span class="fu">fct_na_value_to_level</span>(.x, <span class="st">"unknown"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>() <span class="sc">|&gt;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">race =</span> <span class="fu">relevel</span>(race, <span class="at">ref =</span> <span class="st">"white"</span>),</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>         <span class="at">ca   =</span> <span class="fu">relevel</span>(ca, <span class="at">ref =</span> <span class="st">"no"</span>))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>df_surv <span class="ot">&lt;-</span> df_surv <span class="sc">|&gt;</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">income =</span> <span class="fu">fct_relabel</span>(income, <span class="sc">~</span> <span class="fu">gsub</span>(<span class="st">"$"</span>, <span class="st">""</span>, .x, <span class="at">fixed =</span> <span class="cn">TRUE</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="descriptive-analysis" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Descriptive Analysis</h1>
+<section id="numerical-covariates" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="numerical-covariates"><span class="header-section-number">2.1</span> Numerical Covariates</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(df_surv[num_covariates])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      age             num.co           edu            scoma       
+ Min.   : 18.04   Min.   :0.000   Min.   : 0.00   Min.   :  0.00  
+ 1st Qu.: 52.80   1st Qu.:1.000   1st Qu.:10.00   1st Qu.:  0.00  
+ Median : 64.86   Median :2.000   Median :12.00   Median :  0.00  
+ Mean   : 62.65   Mean   :1.869   Mean   :11.75   Mean   : 12.06  
+ 3rd Qu.: 74.00   3rd Qu.:3.000   3rd Qu.:14.00   3rd Qu.:  9.00  
+ Max.   :101.85   Max.   :9.000   Max.   :31.00   Max.   :100.00  
+                                  NA's   :1634    NA's   :1       
+      hday           meanbp            wblc             hrt        
+ Min.   :  1.0   Min.   :  5.00   Min.   :  0.00   Min.   :  1.00  
+ 1st Qu.:  1.0   1st Qu.: 64.00   1st Qu.:  7.00   1st Qu.: 72.00  
+ Median :  1.0   Median : 78.00   Median : 10.60   Median :100.00  
+ Mean   :  4.4   Mean   : 85.02   Mean   : 12.35   Mean   : 98.05  
+ 3rd Qu.:  3.0   3rd Qu.:107.00   3rd Qu.: 15.30   3rd Qu.:120.00  
+ Max.   :148.0   Max.   :195.00   Max.   :200.00   Max.   :300.00  
+                 NA's   :52       NA's   :212      NA's   :84      
+      resp            temp           pafi            alb       
+ Min.   : 0.00   Min.   :31.7   Min.   : 12.0   Min.   : 0.40  
+ 1st Qu.:18.00   1st Qu.:36.2   1st Qu.:155.1   1st Qu.: 2.40  
+ Median :24.00   Median :36.7   Median :224.0   Median : 2.90  
+ Mean   :23.33   Mean   :37.1   Mean   :239.5   Mean   : 2.95  
+ 3rd Qu.:28.00   3rd Qu.:38.2   3rd Qu.:304.8   3rd Qu.: 3.60  
+ Max.   :90.00   Max.   :41.7   Max.   :890.4   Max.   :29.00  
+ NA's   :1       NA's   :1      NA's   :2325    NA's   :3372   
+      bili               crea               sod              ph       
+ Min.   : 0.09999   Min.   : 0.09999   Min.   :110.0   Min.   :6.829  
+ 1st Qu.: 0.50000   1st Qu.: 0.89990   1st Qu.:134.0   1st Qu.:7.380  
+ Median : 0.89990   Median : 1.19995   Median :137.0   Median :7.420  
+ Mean   : 2.55446   Mean   : 1.77096   Mean   :137.6   Mean   :7.415  
+ 3rd Qu.: 1.89990   3rd Qu.: 1.89990   3rd Qu.:141.0   3rd Qu.:7.470  
+ Max.   :63.00000   Max.   :21.50000   Max.   :181.0   Max.   :7.770  
+ NA's   :2601       NA's   :67         NA's   :1       NA's   :2284   
+    glucose            bun             urine          adlsc      
+ Min.   :   0.0   Min.   :  1.00   Min.   :   0   Min.   :0.000  
+ 1st Qu.: 103.0   1st Qu.: 14.00   1st Qu.:1166   1st Qu.:0.000  
+ Median : 135.0   Median : 23.00   Median :1968   Median :1.000  
+ Mean   : 159.9   Mean   : 32.35   Mean   :2192   Mean   :1.888  
+ 3rd Qu.: 188.0   3rd Qu.: 42.00   3rd Qu.:3000   3rd Qu.:3.000  
+ Max.   :1092.0   Max.   :300.00   Max.   :9000   Max.   :7.073  
+ NA's   :4500     NA's   :4352     NA's   :4862                  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>df_surv <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="fu">all_of</span>(num_covariates)) <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">everything</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> value)) <span class="sc">+</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">30</span>, <span class="at">fill =</span> <span class="st">"#25466A"</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> name, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">ncol =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Frequency"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="960"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="numerical-covariates-by-event-status" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="numerical-covariates-by-event-status"><span class="header-section-number">2.2</span> Numerical Covariates by Event Status</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>df_surv <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(death, <span class="fu">all_of</span>(num_covariates)) <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>death) <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(death), <span class="at">y =</span> value)) <span class="sc">+</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> name, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"death (0 = censored, 1 = died)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="960"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="categorical-covariates" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="categorical-covariates"><span class="header-section-number">2.3</span> Categorical Covariates</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(df_surv[cat_covariates], table)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$sex
+
+female   male 
+  3980   5125 
+
+$dzclass
+
+          ARF/MOSF             Cancer               Coma COPD/CHF/Cirrhosis 
+              4227               1420                596               2862 
+
+$income
+
+under 11k    11-25k    25-50k      &gt;50k   unknown 
+     2855      1527      1057       684      2982 
+
+$race
+
+   white    asian    black hispanic    other  unknown 
+    7191       79     1391      290      112       42 
+
+$diabetes
+
+   0    1 
+7327 1778 
+
+$dementia
+
+   0    1 
+8809  296 
+
+$ca
+
+        no metastatic        yes 
+      5995       1858       1252 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>df_surv <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="fu">all_of</span>(cat_covariates)) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">everything</span>(), as.character)) <span class="sc">|&gt;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">everything</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> value)) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_bar</span>(<span class="at">fill =</span> <span class="st">"#25466A"</span>) <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> name, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">ncol =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Frequency"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="960"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="correlation-and-dependence-analysis" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Correlation and Dependence Analysis</h1>
+<section id="dummy-encoding" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="dummy-encoding"><span class="header-section-number">3.1</span> Dummy Encoding</h2>
+<p>Categorical covariates are transformed into numerical indicators. For a factor with K levels, K - 1 indicators are created, with one reference level. The analysis dataset itself is not modified by this step.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>df_cov <span class="ot">&lt;-</span> df_surv[covariates]</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>dummy <span class="ot">&lt;-</span> <span class="fu">dummyVars</span>(<span class="sc">~</span> ., <span class="at">data =</span> df_cov, <span class="at">fullRank =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>df_numeric <span class="ot">&lt;-</span> <span class="fu">predict</span>(dummy, <span class="at">newdata =</span> df_cov, <span class="at">na.action =</span> na.pass)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(df_numeric)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 9105   37</code></pre>
+</div>
+</div>
+</section>
+<section id="correlation-matrix" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="correlation-matrix"><span class="header-section-number">3.2</span> Correlation Matrix</h2>
+<p>Pearson correlations are calculated using pairwise complete observations.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(corrplot)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>cor_matrix <span class="ot">&lt;-</span> <span class="fu">cor</span>(df_numeric, <span class="at">use =</span> <span class="st">"pairwise.complete.obs"</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">corrplot</span>(cor_matrix,<span class="at">method =</span> <span class="st">"color"</span>,<span class="at">type =</span> <span class="st">"lower"</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">tl.col =</span> <span class="st">"black"</span>,<span class="at">tl.cex =</span> <span class="dv">1</span>,<span class="at">cl.cex =</span> <span class="fl">1.2</span>,<span class="at">tl.srt =</span> <span class="dv">45</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Most correlations between covariates are weak. The clearest association between physiological variables is between <code>bun</code> and <code>crea</code>, both markers of kidney function. The coma disease class is associated with a higher coma score (<code>scoma</code>), and the COPD/CHF/Cirrhosis class with more comorbidities (<code>num.co</code>). The cancer disease class is strongly related to the cancer status variable (<code>ca</code>), so multicollinearity should be checked in the Cox model. These correlations are exploratory and do not establish causality or justify automatic variable exclusion.</p>
+</section>
+</section>
+<section id="estimated-survival-functions-kaplanmeier" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Estimated Survival Functions (Kaplan–Meier)</h1>
+<p>The survival function <span class="math inline">\(\bar{F}\)</span> = P(T &gt; t) is estimated with the Kaplan–Meier method for each group of the categorical variables.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="The Kaplan–Meier estimator (general case)">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>The Kaplan–Meier estimator (general case)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Consider a lifetime variable <span class="math inline">\(T\)</span> with survival function <span class="math inline">\(\bar{F}\)</span>, and a censoring time <span class="math inline">\(C\)</span>, independent of <span class="math inline">\(T\)</span>. Assume that we observe <span class="math inline">\(n\)</span> i.i.d. copies of <span class="math inline">\(\left(T^C = \min(T, C),\ \delta = \mathbf{1}\{T \le C\}\right)\)</span>:</p>
+<p><span class="math display">\[
+\{(t^C_1, \delta_1), (t^C_2, \delta_2), \ldots, (t^C_n, \delta_n)\},
+\qquad t^C_1 \le t^C_2 \le \cdots \le t^C_n .
+\]</span></p>
+<p>Let <span class="math inline">\(\tau_1 &lt; \tau_2 &lt; \cdots &lt; \tau_D\)</span> be the distinct event times and, for each <span class="math inline">\(k = 1, \ldots, D\)</span>, let <span class="math inline">\(n_k\)</span> be the number of observed events at time <span class="math inline">\(\tau_k\)</span> and <span class="math inline">\(r_k\)</span> the number of individuals at risk at time <span class="math inline">\(\tau_k\)</span>.</p>
+<p>The Kaplan–Meier estimator of <span class="math inline">\(\bar{F}\)</span> is given by</p>
+<p><span class="math display">\[
+\widehat{\bar{F}}(t) =
+\begin{cases}
+\displaystyle\prod_{k:\,\tau_k \le t}\left(1 - \frac{n_k}{r_k}\right)
+  &amp; \text{for } t \ge \tau_1, \\[2ex]
+1 &amp; \text{for } t &lt; \tau_1 .
+\end{cases}
+\]</span></p>
+</div>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survminer)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> cat_covariates) {</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">## "</span>, v, <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  dat <span class="ot">&lt;-</span> df_surv[<span class="fu">c</span>(survival_vars, v)]</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> <span class="fu">reformulate</span>(v, <span class="at">response =</span> <span class="st">"Surv(d.time, death)"</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">survfit</span>(f, <span class="at">data =</span> dat)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  fit<span class="sc">$</span>call<span class="sc">$</span>formula <span class="ot">&lt;-</span> f</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">ggsurvplot</span>(fit, <span class="at">data =</span> dat, <span class="at">risk.table =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>                   <span class="at">title =</span> <span class="fu">paste</span>(<span class="st">"Survival by"</span>, v),</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>                   <span class="at">xlab =</span> <span class="st">"Time (days)"</span>, <span class="at">ylab =</span> <span class="st">"Survival probability"</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>                   <span class="at">ggtheme =</span> <span class="fu">theme_minimal</span>()))</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<section id="sex" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="sex"><span class="header-section-number">4.1</span> sex</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid" width="864"></p>
+</section>
+<section id="dzclass" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="dzclass"><span class="header-section-number">4.2</span> dzclass</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-2.png" class="img-fluid" width="864"></p>
+</section>
+<section id="income" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="income"><span class="header-section-number">4.3</span> income</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-3.png" class="img-fluid" width="864"></p>
+</section>
+<section id="race" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="race"><span class="header-section-number">4.4</span> race</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-4.png" class="img-fluid" width="864"></p>
+</section>
+<section id="diabetes" class="level2" data-number="4.5">
+<h2 data-number="4.5" class="anchored" data-anchor-id="diabetes"><span class="header-section-number">4.5</span> diabetes</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-5.png" class="img-fluid" width="864"></p>
+</section>
+<section id="dementia" class="level2" data-number="4.6">
+<h2 data-number="4.6" class="anchored" data-anchor-id="dementia"><span class="header-section-number">4.6</span> dementia</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-6.png" class="img-fluid" width="864"></p>
+</section>
+<section id="ca" class="level2" data-number="4.7">
+<h2 data-number="4.7" class="anchored" data-anchor-id="ca"><span class="header-section-number">4.7</span> ca</h2>
+<p><img src="Part2_files/figure-html/unnamed-chunk-8-7.png" class="img-fluid" width="864"></p>
+<p>The Kaplan–Meier estimator is a step function. Since there are many distinct event times, the steps are very small and the curves look almost smooth; they remain visible in small groups. All curves drop sharply during the first months, indicating a high early mortality.</p>
+<ul>
+<li><strong>Disease class:</strong> this variable shows marked differences. Coma has a very steep early drop, COPD/CHF/Cirrhosis has the best early survival, and Cancer has the lowest long-term survival.</li>
+<li><strong>Cancer status:</strong> patients without cancer survive better. Metastatic cancer has the lowest long-term survival, although its curve is above the non-metastatic one during the first months.</li>
+<li><strong>Dementia:</strong> patients with dementia have clearly lower survival.</li>
+<li><strong>Sex and diabetes:</strong> the curves are close. Females do slightly better in the long term, while the diabetes curves cross.</li>
+<li><strong>Race:</strong> Hispanic patients have the highest curve. The Asian, other and unknown groups are small, so their curves should be read with caution.</li>
+<li><strong>Income:</strong> patients with unknown income have lower survival than the other groups, which suggests that missingness may not be completely random.</li>
+</ul>
+<p>Several curves cross (disease class, cancer status, diabetes), which suggests that the proportional hazards assumption may not hold. This will be checked in the Cox model.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="Part2_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="log-rank-tests" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Log-rank Tests</h1>
+<div class="callout callout-style-default callout-tip callout-titled" title="The k-sample log-rank test">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>The k-sample log-rank test
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Suppose that there are <span class="math inline">\(L\)</span> subgroups for which we want to test whether <span class="math inline">\(\bar{F}_1 = \cdots = \bar{F}_L\)</span>. For each subgroup <span class="math inline">\(l\)</span>, define</p>
+<p><span class="math display">\[
+E_{l,k} = n_k \frac{r_{l,k}}{r_k}
+\qquad \text{and} \qquad
+\hat{\Sigma} = \left(\sum_{k} V_k^{l_1,l_2}\right)_{(l_1,l_2)=1,\ldots,L-1},
+\]</span></p>
+<p><span class="math display">\[
+V_k^{l_1,l_2} = n_k \frac{r_{l_1,k}}{r_k}
+\left(\mathbf{1}\{l_1 = l_2\} - \frac{r_{l_2,k}}{r_k}\right)
+\frac{r_k - n_k}{r_k - 1}.
+\]</span></p>
+<p>Under the assumption <span class="math inline">\(H_0: \bar{F}_1 = \cdots = \bar{F}_L\)</span>, when <span class="math inline">\(n_1, \ldots, n_L\)</span> tend to infinity,</p>
+<p><span class="math display">\[
+\begin{pmatrix}
+\sum_{k=1}^{D} (n_{1,k} - E_{1,k}) \\
+\vdots \\
+\sum_{k=1}^{D} (n_{L-1,k} - E_{L-1,k})
+\end{pmatrix}^{\top}
+\hat{\Sigma}^{-1}
+\begin{pmatrix}
+\sum_{k=1}^{D} (n_{1,k} - E_{1,k}) \\
+\vdots \\
+\sum_{k=1}^{D} (n_{L-1,k} - E_{L-1,k})
+\end{pmatrix}
+\xrightarrow{\ \mathcal{L}\ } \chi^2(L-1).
+\]</span></p>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>logrank_results <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">lapply</span>(cat_covariates, <span class="cf">function</span>(v) {</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  dat <span class="ot">&lt;-</span> df_surv[<span class="fu">c</span>(survival_vars, v)]</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">survdiff</span>(<span class="fu">reformulate</span>(v, <span class="at">response =</span> <span class="st">"Surv(d.time, death)"</span>), <span class="at">data =</span> dat)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">Variable =</span> v, <span class="at">N =</span> <span class="fu">sum</span>(fit<span class="sc">$</span>n), <span class="at">Groups =</span> <span class="fu">length</span>(fit<span class="sc">$</span>n),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">Chi_square =</span> fit<span class="sc">$</span>chisq,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">P_value =</span> <span class="fu">pchisq</span>(fit<span class="sc">$</span>chisq, <span class="fu">length</span>(fit<span class="sc">$</span>n) <span class="sc">-</span> <span class="dv">1</span>, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>logrank_results <span class="sc">|&gt;</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Decision =</span> <span class="fu">ifelse</span>(P_value <span class="sc">&lt;</span> <span class="fl">0.05</span>, <span class="st">"Reject H0"</span>, <span class="st">"Do not reject H0"</span>),</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">Chi_square =</span> <span class="fu">round</span>(Chi_square, <span class="dv">1</span>),</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>         <span class="at">P_value =</span> <span class="fu">format.pval</span>(P_value, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">eps =</span> <span class="fl">1e-16</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: right;">N</th>
+<th style="text-align: right;">Groups</th>
+<th style="text-align: right;">Chi_square</th>
+<th style="text-align: left;">P_value</th>
+<th style="text-align: left;">Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">sex</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5.4</td>
+<td style="text-align: left;">0.02005</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">dzclass</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">650.2</td>
+<td style="text-align: left;">&lt; 1e-16</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">income</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">30.7</td>
+<td style="text-align: left;">3.52e-06</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">race</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">17.1</td>
+<td style="text-align: left;">0.00437</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">diabetes</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: left;">0.91428</td>
+<td style="text-align: left;">Do not reject H0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">dementia</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">32.9</td>
+<td style="text-align: left;">9.49e-09</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ca</td>
+<td style="text-align: right;">9105</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">604.8</td>
+<td style="text-align: left;">&lt; 1e-16</td>
+<td style="text-align: left;">Reject H0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><span class="math inline">\(H_0\)</span> is rejected at the 5% level when the log-rank statistic exceeds the 0.95 quantile of the <span class="math inline">\(\chi^2\)</span> distribution with <span class="math inline">\(L-1\)</span> degrees of freedom, where <span class="math inline">\(L\)</span> is the number of groups. Here, the null hypothesis of equal survival functions is rejected for all categorical variables except diabetes.</p>
+<ul>
+<li><strong>Disease class and cancer status</strong> show by far the largest differences, consistent with the clearly separated Kaplan–Meier curves. They are expected to be important predictors.</li>
+<li><strong>Dementia, income, race and sex</strong> are also significant, but with much smaller test statistics. The difference for income seems mainly driven by the unknown group, and some race groups are very small.</li>
+<li><strong>Diabetes</strong> shows no significant difference (p = 0.91). Its curves cross, a case where the log-rank test has low power, so this does not prove that diabetes has no effect.</li>
+</ul>
+<p>These tests are univariate. A multivariable Cox model is needed to assess each effect after adjusting for the other covariates.</p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<div style="text-align:center; font-size:0.85em; color:#64748B; padding:25px;">
+  <strong style="color:#1E3A5F;">
+    © 2026 NGUYEN Duc Hoang Viet
+  </strong><br>
+  <strong>Projet Survival Analysis — Université Paris-Saclay</strong><br>
+  Survival and Longitudinal Data Analysis<br>
+  All rights reserved.
+</div>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

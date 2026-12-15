@@ -2,6 +2,13 @@
 title: "Lab 1 — Survival and Longitudinal Data Analysis"
 subtitle: "Parametric Modelling of Cabinet Duration"
 author: "NGUYEN Duc Hoang Viet"
+date: "2026-10-27"
+date-format: "DD/MM/YYYY"
+lang: fr
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
 sidebar: labs
 number-sections: true
 format:
@@ -20,6 +27,15 @@ editor:
   markdown: 
     wrap: 72
 ---
+
+::: callout-note
+## Lab 1 — Exercise Sheet
+
+The complete exercise sheet for Lab 1 is available in PDF format:
+
+<a href="sujet_lab/survival_lab1q.pdf" target="_blank" rel="noopener noreferrer" style="font-weight: bold; text-decoration: underline;">View Lab 1 Exercise Sheet (PDF)</a>
+:::
+
 
 # Fitting parametric distributions
 

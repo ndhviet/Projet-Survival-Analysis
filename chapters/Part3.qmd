@@ -1,0 +1,862 @@
+---
+title: "Part III: Statistical modelling and analysis"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-12"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+format: html
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+  cache: true
+---
+
+
+# Loading the Prepared Dataset
+
+```{r}
+library(dplyr)
+library(forcats)
+library(caret)
+library(survival)
+
+df_surv <- readRDS("data/df_surv.rds")
+variable_groups <- readRDS("data/variable_groups.rds")
+
+# Missing income and race are kept as a separate category
+df_model <- df_surv |>
+  mutate(across(c(income, race),
+                ~ fct_na_value_to_level(.x, "unknown"))) |>
+  mutate(race = relevel(race, ref = "white"),
+         ca   = relevel(ca, ref = "no"))
+```
+
+# Train and Test Partition
+
+The data are split into a training sample (75%) and a test sample (25%), stratified on the event indicator `death`.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+set.seed(123)
+index <- createDataPartition(factor(df_model$death), p = 0.75, list = FALSE)
+
+train <- df_model[index, ]
+test  <- df_model[-index, ]
+split_summary <- bind_rows(
+  Full = df_model, Train = train, Test = test, .id = "Sample"
+) |>
+  group_by(Sample) |>
+  summarise(N = n(),
+            Deaths = sum(death == 1),
+            Censored = sum(death == 0),
+            Censoring_rate = round(100 * mean(death == 0), 2))
+
+knitr::kable(split_summary,
+             caption = "Censoring rate in each sample (%).")
+```
+
+The censoring rate is almost identical in the three samples, so the stratification on `death` is satisfactory. The test sample is set aside and used only to evaluate the models.
+
+```{r}
+saveRDS(train, "data/train.rds")
+saveRDS(test, "data/test.rds")
+```
+
+
+# Cox model 
+
+## Model 1 Linear Cox Proportional Hazards Model
+::: {.callout-tip collapse="true" title="Model 1: Linear Cox Proportional Hazards Model"}
+The Cox model specifies the hazard function as
+
+$$
+\lambda(t \mid X) = \lambda_0(t)\exp(X^\top \beta).
+$$
+
+In this project,
+
+$$
+\lambda(t \mid X) = \lambda_0(t)\exp(\beta_1\,\text{age}
++ \beta_2\,\text{num.co} + \cdots),
+$$
+
+where:
+
+- $\lambda_0(t)$ is the baseline hazard function;
+- $X$ is the vector of covariates of a patient;
+- $\beta$ is the vector of coefficients, estimated by maximising the partial
+  likelihood;
+- $e^{\beta_j}$ is the hazard ratio associated with a one-unit increase in
+  covariate $X_j$, all other covariates being held fixed. For a categorical
+  covariate, it compares a category with the reference category.
+:::
+
+### Mixing data problem 
+```{r}
+train_data <- train
+survival_vars <- variable_groups$survival_vars
+covariates <- variable_groups$covariates
+
+cox_linear <- coxph(
+  Surv(d.time, death) ~ .,
+  data = train_data[, c(survival_vars, covariates)],
+  x = TRUE
+)
+
+cox_linear$n  
+```
+
+Only 1,140 of the 6,829 training patients (16.7%) are used, with 680 deaths, because `coxph` removes every patient with at least one missing covariate. Such a complete-case analysis loses a lot of information and may be biased if data are not missing completely at random. Missing values are therefore imputed
+with MICE, assuming they are missing at random (MAR).
+
+### Multiple Imputation
+
+Missing numerical values are imputed with `mice`. The imputation models are estimated on the training sample only (`ignore`). The event indicator and the Nelson-Aalen cumulative hazard help to impute the training data; they are hidden for the test sample to avoid data leakage.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+library(mice)
+
+n_train <- nrow(train)
+is_test <- rep(c(FALSE, TRUE), c(n_train, nrow(test)))
+
+full <- bind_rows(train, test)
+full$H <- c(nelsonaalen(train, d.time, death), rep(NA, nrow(test)))
+full$death[is_test] <- NA
+
+pred <- make.predictorMatrix(full)
+pred[, "d.time"] <- 0
+meth <- make.method(full)
+meth["d.time"] <- ""
+
+imp <- mice(full, m = 5, maxit = 10, predictorMatrix = pred, method = meth,
+            ignore = is_test, seed = 123, printFlag = FALSE)
+
+# i-th completed training or test sample, with the true outcomes
+get_data <- function(i, sample) {
+  d <- complete(imp, i)
+  d$death <- c(train$death, test$death)
+  d$H <- NULL
+  if (sample == "train") d[!is_test, ] else d[is_test, ]
+}
+
+train_imp <- get_data(1, "train")
+test_imp  <- get_data(1, "test")
+colSums(is.na(train_imp))
+```
+After multiple imputation with MICE, no missing values remain in the training sample, so all training patients can be used to fit the Cox model.
+
+```{r}
+densityplot(imp, ~ alb + pafi + bili + urine)
+```
+
+The density plots compare the observed values (blue) with the values from the five imputations (red). For `alb`, `bili` and `urine`, the two distributions are very similar, and the five imputations agree closely. For `pafi`, the imputed values are shifted towards higher values. A possible explanation is that blood gas measurements were less often performed in patients with better oxygenation. Such a difference is compatible with the MAR assumption, but the plot cannot verify it, so results involving `pafi` should be interpreted with caution.
+
+```{r}
+sum(df_surv$alb > 7, na.rm = TRUE)
+sort(df_surv$alb, decreasing = TRUE)[1:10]
+```
+
+Three patients have serum albumin values above 7 g/dL (up to 29 g/dL), which are probably recording errors. They were kept in the analysis, as they concern very few patients.
+
+
+### Model on the Imputed Data
+```{r}
+f1 <- reformulate(variable_groups$covariates,
+                  response = "Surv(d.time, death)")
+cox1 <- coxph(f1, data = train_imp, x = TRUE, y = TRUE)
+cox1$n
+summary(cox1)
+```
+
+The model is fitted on 6,829 patients (4,651 deaths). The global tests are highly significant and the concordance is 0.684, a moderate discrimination.
+
+- **Cancer** has the largest effect: metastatic cancer (HR = 2.41) and
+  non-metastatic cancer (HR = 1.38) increase the hazard compared with no cancer.in
+- **Severity and general condition:** higher age, coma score, number of
+  comorbidities, ADL score (more dependency) and hospital day at enrolment are
+  associated with a higher hazard.
+- **Physiology:** higher heart rate and bilirubin increase the hazard, while
+  higher mean blood pressure and sodium decrease it.
+- **Disease class and sex:** compared with ARF/MOSF, the hazard is higher for
+  Coma and lower for COPD/CHF/Cirrhosis. Men have a higher hazard than women.
+- Income, race, diabetes and dementia are not significant at the 5% level after
+  adjustment.
+
+Compared with the complete-case analysis (1,140 patients), standard errors are much smaller and mean blood pressure, heart rate, bilirubin, sodium and the Coma class become significant, while creatinine is no longer significant. These results are provisional until the proportional hazards and linearity assumptionsare checked, and they rely on a single imputed dataset.
+
+
+## Model 2: Cox Model with Nonlinear Effects and Interaction
+::: {.callout-tip collapse="true" title="Cox model assumptions and martingale residuals"}
+The key assumptions of the Cox model
+
+$$
+\lambda^\star(t) = \lambda_0^\star(t)\exp\left(X(t)^\top\beta^\star\right)
+= \lambda_0^\star(t)\exp\left(\sum_{j=1}^{p} X^j(t)\,\beta_j^\star\right)
+$$
+
+are:
+
+- $\beta^\star$ is time-independent;
+- each covariate has a linear effect (in the exponential).
+
+They might be too strong and need to be tested, at least graphically. Possible
+extensions are:
+
+- to introduce time-dependent coefficients $\beta^\star(t)$;
+- to replace the term $X^j\beta_j^\star$ by $f_j(X^j)$, where $f_j$ is a smooth
+  function.
+
+**Martingale residuals.** Since
+
+$$
+E\left[N_i(\infty)\right] = E\left[\int_0^\infty Y_i(t)\,\lambda_0^\star(t)
+\exp\left(X_i(t)^\top\beta^\star\right)dt\right],
+$$
+
+the martingale residuals are defined as
+
+$$
+N_i(\infty) - \int_0^\infty Y_i(t)\exp\left(X_i(t)^\top\hat{\beta}\right)
+\hat{\lambda}_0(t,\hat{\beta})\,dt.
+$$
+
+To check whether a covariate has a linear effect, we plot the martingale
+residuals against its values. This only makes sense for continuous covariates.
+:::
+
+```{r}
+library(survminer)
+
+ggcoxfunctional(Surv(d.time, death) ~ age + meanbp + hrt + resp,
+                data = train_imp)
+ggcoxfunctional(Surv(d.time, death) ~ temp + wblc + sod + ph,
+                data = train_imp)
+```
+
+The martingale residual plots suggest that the effect of age is approximately linear, whereas mean blood pressure, heart rate, respiratory rate, temperature,
+white blood cell count, sodium and pH show nonlinear, mostly U-shaped, patterns: both low and high values are associated with a higher risk. These variables are
+therefore modelled with penalised splines in Model 2. The plots are univariate(null model), so the effects are confirmed with the nonlinear tests in Model 2.
+
+::: {.callout-important collapse="true"}
+## Model Specification
+
+**Model 1: Linear Cox Model**
+
+$$
+\lambda(t\mid X)=\lambda_0(t)\exp\left(
+\beta_1 age+\beta_2 meanbp+\beta_3 hrt+\cdots
+\right)
+$$
+
+**Model 2: Cox Model with Nonlinear Effects**
+
+$$
+\begin{aligned}
+\lambda(t \mid X) = \lambda_0(t)\exp\big(\,
+& \beta_1\,\text{age} + \beta_2\,\text{hrt} + \beta_3\,\text{resp} \\
+& + f_1(\text{meanbp}) + f_2(\text{temp}) + f_3(\text{wblc}) \\
+& + f_4(\text{sod}) + f_5(\text{ph}) \\
+& + \sum_{g} \gamma_g\,\text{scoma} \times \mathbf{1}\{\text{dzclass} = g\}
++ \cdots \big)
+\end{aligned}
+$$
+
+where $f_1, \ldots, f_5$ are smooth functions estimated by penalised splines,
+$g$ runs over the Cancer, Coma and COPD/CHF/Cirrhosis classes (ARF/MOSF is the
+reference), and $\cdots$ denotes the other covariates, entered linearly.
+:::
+
+
+
+```{r}
+cox2 <- coxph(
+  update(f1, . ~ . - meanbp - temp - wblc - sod - ph
+           + pspline(meanbp) + pspline(temp) + pspline(wblc)
+           + pspline(sod) + pspline(ph) + scoma:dzclass),
+  data = train_imp, x = TRUE, y = TRUE
+)
+cox2
+```
+
+
+### AIC/BIC criteria
+
+::: {.callout-tip collapse="true"}
+## AIC/BIC Criteria
+
+For the Cox model, the AIC and BIC criteria are defined as
+
+$$
+\mathrm{AIC}(\beta)
+= -2\ell_n^P(\beta) + \frac{2|\beta|_0}{n},
+$$
+
+$$
+\mathrm{BIC}(\beta)
+= -2\ell_n^P(\beta) + \frac{\log(n)|\beta|_0}{n},
+$$
+
+where:
+
+- $\ell_n^P(\beta)$ is the normalized log-partial likelihood;
+- $|\beta|_0$ is the number of non-zero regression coefficients;
+- $n$ is the sample size.
+
+The preferred model is the one that minimizes the AIC
+or BIC criterion.
+:::
+
+```{r}
+AIC(cox1, cox2)
+BIC(cox1, cox2)
+```
+
+Model 2 has a lower AIC than Model 1 (75243 vs 75336), which indicates a better
+fit. Its BIC is slightly higher (75598 vs 75575), because BIC penalises the
+additional degrees of freedom more strongly. We keep Model 2, since it captures
+the nonlinear effects and the interaction; the two models will also be compared
+on the test sample with the Brier score.
+
+
+### Schoenfeld residuals
+
+::: {.callout-tip collapse="true"}
+## Schoenfeld Residuals (Score Residuals)
+
+The Schoenfeld residual for the $j$-th predictor of
+individual $i$ at an observed event time is defined as
+
+$$
+r_{ij}
+= X_i^j(T_i^C) - \overline{X}^j(T_i^C)
+$$
+
+where
+
+$$
+\overline{X}^j(T_i^C)
+=
+\frac{
+\displaystyle\sum_{k:T_k^C \geq T_i^C}
+X_k^j(T_i^C)Y_k(T_i^C)
+\exp\left(X_k^\top\widehat{\beta}\right)
+}{
+\displaystyle\sum_{k:T_k^C \geq T_i^C}
+Y_k(T_i^C)
+\exp\left(X_k^\top\widehat{\beta}\right)
+}.
+$$
+
+To assess whether a covariate has a constant coefficient
+over time, the scaled Schoenfeld residuals are plotted
+against time.
+
+Under the proportional hazards assumption, no systematic
+time-dependent pattern should be observed.
+:::
+
+```{r}
+zph2 <- cox.zph(cox2)
+zph2        
+
+idx <- match(c("scoma", "dzclass", "ca", "adlsc"), rownames(zph2$table))
+ggcoxzph(zph2[idx])
+```
+
+The Schoenfeld residual tests reject the proportional hazards assumption globally (p < 2e-16) and for most covariates. The strongest violations concern disease class, coma score and cancer status. The effect of the coma score is mainly concentrated in the first days, while that of cancer changes over the follow-up. With a sample of this size, small departures are also detected, so the plots should be considered together with the p-values. The hazard ratios of these variables should therefore be read as average effects over the follow-up.
+
+```{r}
+cox3 <- coxph(update(formula(cox2), . ~ . - dzclass + strata(dzclass)),
+              data = train_imp, x = TRUE, y = TRUE)
+cox.zph(cox3)
+```
+Stratifying on disease class reduces the global Schoenfeld statistic from 987 to 409, and several covariates no longer show evidence of non-proportionality. The violation of cancer status is also much weaker. However, the global test remains significant, mainly because of the coma score, its interaction with disease class and bilirubin, whose effects probably change over time. Since the sample is large, small departures are also detected. We retain the stratified model as an improvement, and interpret the remaining hazard ratios as average effects over the follow-up. Time-varying coefficients are a possible extension.
+
+# Brier Score
+
+::: {.callout-tip collapse="true"}
+## Brier Score (BS)
+
+The Brier score evaluates the accuracy of predicted survival
+probabilities at a given time $t$. It measures the average
+squared difference between the observed survival status
+and the predicted survival probability.
+
+Consider a dataset of $N$ individuals, represented by
+$(\mathbf{x}_i, \delta_i, T_i)$, where:
+
+- $\mathbf{x}_i$ is the covariate vector;
+- $T_i$ is the observed follow-up time;
+- $\delta_i$ is the event indicator;
+- $\widehat{S}(t,\mathbf{x}_i)$ is the predicted survival
+  probability at time $t$.
+
+### Without right censoring
+
+In the absence of right censoring, the Brier score is defined as
+
+$$
+\mathrm{BS}(t)
+=
+\frac{1}{N}
+\sum_{i=1}^{N}
+\left(
+\mathbb{1}_{\{T_i>t\}}
+-
+\widehat{S}(t,\mathbf{x}_i)
+\right)^2.
+$$
+
+### With right censoring
+
+In the presence of right censoring, the Brier score is
+adjusted using the Inverse Probability of Censoring
+Weighting (IPCW) method.
+
+Let $\widehat{G}(t)$ be the Kaplan--Meier estimator of
+the censoring survival function
+
+$$
+G(t)=\mathbb{P}(C>t),
+$$
+
+where $C$ denotes the censoring time.
+
+The IPCW-adjusted Brier score is defined as
+
+$$
+\begin{aligned}
+\mathrm{BS}(t)
+= \frac{1}{N}\sum_{i=1}^{N}
+\Bigg[
+&\frac{
+\widehat{S}(t,\mathbf{x}_i)^2
+\mathbb{1}_{\{T_i\leq t,\;\delta_i=1\}}
+}{
+\widehat{G}(T_i^-)
+}\\
++{}&
+\frac{
+\left(1-\widehat{S}(t,\mathbf{x}_i)\right)^2
+\mathbb{1}_{\{T_i>t\}}
+}{
+\widehat{G}(t)
+}
+\Bigg].
+\end{aligned}
+$$
+
+### Interpretation
+
+- A lower Brier score indicates better predictive accuracy.
+- $\mathrm{BS}(t)=0$ corresponds to perfect predictions.
+- Without censoring, a constant prediction of
+  $\widehat{S}(t,\mathbf{x}_i)=0.5$ for all individuals
+  yields $\mathrm{BS}(t)=0.25$.
+
+A more informative benchmark is the Brier score of a
+reference model based on the marginal Kaplan--Meier
+survival estimator.
+:::
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+library(riskRegression)
+
+times <- c(7, 14, 30, seq(60, 1800, by = 30))
+times <- times[times < max(test_imp$d.time)]
+
+# Predicted survival S(t | x): one row per test patient, one column per time
+surv_matrix <- function(model, newdata, times) {
+  sapply(times, function(t) {
+    nd <- newdata
+    nd$d.time <- t
+    exp(-predict(model, newdata = nd, type = "expected"))
+  })
+}
+
+models <- list(Linear = cox1, Nonlinear = cox2, Stratified = cox3)
+S <- lapply(models, surv_matrix, newdata = test_imp, times = times)
+
+sc <- Score(lapply(S, function(s) 1 - s),
+            formula = Surv(d.time, death) ~ 1, data = test_imp,
+            times = times, metrics = "brier", summary = "ibs",
+            cens.model = "km")
+bs <- as.data.frame(sc$Brier$score)
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+ggplot(bs, aes(times, Brier, colour = model)) +
+  geom_line(linewidth = 0.8) +
+  geom_hline(yintercept = 0.25, linetype = 2) +
+  labs(x = "Time (days)", y = "Brier score (test sample)", colour = "Model") +
+  theme_minimal()
+```
+
+## Own Implementation
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+# Own Brier score with inverse probability of censoring weights
+brier_score <- function(S_t, time, status, t) {
+  G <- survfit(Surv(time, 1 - status) ~ 1)
+  G_fun <- stepfun(G$time, c(1, G$surv))
+  G_left <- stepfun(G$time, c(1, G$surv), right = TRUE)
+  died <- time <= t & status == 1
+  alive <- time > t
+  contrib <- numeric(length(time))
+  contrib[died] <- S_t[died]^2 / G_left(time[died])
+  contrib[alive] <- (1 - S_t[alive])^2 / G_fun(t)
+  mean(contrib)
+}
+```
+
+```{r}
+own <- sapply(names(S), function(m)
+  sapply(seq_along(times), function(j)
+    brier_score(S[[m]][, j], test_imp$d.time, test_imp$death, times[j])))
+# Integrated Brier score (trapezoidal rule)
+ibs <- apply(own, 2, function(b)
+  sum(diff(times) * (head(b, -1) + tail(b, -1)) / 2) / diff(range(times)))
+
+# Integrated Brier score of each model
+ibs
+
+# Largest difference with riskRegression (should be close to 0)
+sapply(names(S), function(m) max(abs(own[, m] - bs$Brier[bs$model == m])))
+```
+
+All three Cox models have a clearly lower Brier score than the null model on the test sample, so the covariates bring useful prognostic information. The error
+is largest around 200 days. The stratified model has the lowest integrated Brier score (0.1793), followed by the nonlinear model (0.1803) and the linear model
+(0.1818). The differences are very small, mostly visible during the first months: nonlinear effects and stratification improve prediction only slightly.
+Our own implementation agrees with `riskRegression` (maximum difference below 0.0001).
+
+# Survival of Representative Patients 
+
+A reference patient is defined with the median of each numerical covariate and
+the most frequent category of each categorical covariate. One characteristic is
+then changed at a time. Predictions use the stratified model `cox3`, which has
+the lowest integrated Brier score.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+library(dplyr)
+library(ggplot2)
+
+base <- train_imp[1, ]
+for (v in variable_groups$covariates) {
+  x <- train_imp[[v]]
+  if (is.numeric(x)) {
+    base[[v]] <- median(x)
+  } else {
+    base[[v]] <- factor(names(which.max(table(x))), levels = levels(x))
+  }
+}
+base$income[] <- "under $11k"
+base$dzclass[] <- "ARF/MOSF"
+base$ca[] <- "no"
+
+# Change some characteristics of the reference patient
+profile <- function(...) {
+  p <- base
+  changes <- list(...)
+  for (v in names(changes)) p[[v]][] <- changes[[v]]
+  p
+}
+
+patients <- bind_rows(
+  "A: reference"         = profile(),
+  "B: age 85"            = profile(age = 85),
+  "C: metastatic cancer" = profile(ca = "metastatic"),
+  "D: coma"              = profile(dzclass = "Coma", scoma = 60),
+  "E: COPD/CHF/Cirrhosis" = profile(dzclass = "COPD/CHF/Cirrhosis"),
+  .id = "Patient"
+)
+
+# Values of the reference patient
+t(base[variable_groups$covariates])
+```
+
+## Probability of Surviving Beyond 6 Months
+
+```{r}
+p6 <- surv_matrix(cox3, patients, 180)
+
+knitr::kable(data.frame(Patient = patients$Patient, S_6_months = p6[, 1]),
+             digits = 3, col.names = c("Patient", "P(T > 180 days)"))
+```
+
+## Estimated Survival Functions
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+grid <- seq(1, 1800, by = 5)
+S_grid <- surv_matrix(cox3, patients, grid)
+
+curves <- data.frame(
+  Patient = rep(patients$Patient, times = length(grid)),
+  Time = rep(grid, each = nrow(patients)),
+  Survival = as.vector(S_grid)
+)
+
+ggplot(curves, aes(Time, Survival, colour = Patient)) +
+  geom_step(linewidth = 0.8) +
+  geom_vline(xintercept = 180, linetype = 2) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(x = "Time (days)", y = "Estimated S(t)") +
+  theme_minimal()
+```
+
+The reference patient (a 65-year-old man, ARF/MOSF, no cancer) has an estimated probability of 0.65 of surviving beyond 6 months. Increasing age to 85 lowers it to 0.57, metastatic cancer to 0.38, and coma (with a coma score of 60) to 0.29, whereas the COPD/CHF/Cirrhosis class raises it to 0.75.
+
+Disease class and cancer status therefore have a much larger impact than a 20-year difference in age. The timing of the risk also differs: for the coma profile, most of the drop occurs in the first weeks and the curve then flattens. The curve of the COPD/CHF/Cirrhosis profile is above the reference one at first but crosses it after about 950 days. These are model-based estimates, given without confidence intervals, for hypothetical patients; they should not be read as causal effects.
+
+
+# Conditional Survival after 3 Months
+
+
+::: {.callout-tip collapse="true"}
+## Conditional Survival Probability
+
+The probability of surviving beyond 6 months, given that
+the patient has already survived 3 months, is a conditional
+survival probability.
+
+Assuming 3 months correspond to 90 days and 6 months
+to 180 days, we have
+
+$$
+\mathbb{P}(T>180 \mid T>90)
+=
+\frac{\mathbb{P}(T>180)}{\mathbb{P}(T>90)}
+=
+\frac{S(180)}{S(90)}.
+$$
+
+More generally, for $t>s$ and $S(s)>0$,
+
+$$
+\mathbb{P}(T>t \mid T>s)
+=
+\frac{S(t)}{S(s)},
+$$
+
+where $S(t)=\mathbb{P}(T>t)$ denotes the survival function.
+:::
+
+```{r}
+S <- surv_matrix(cox3, patients, c(90, 180))
+
+result <- data.frame(
+  Patient = patients$Patient,
+  S90 = S[, 1],
+  S180 = S[, 2],
+  Conditional = S[, 2] / S[, 1]
+)
+
+knitr::kable(result, digits = 3,
+             col.names = c("Patient", "S(90)", "S(180)", "S(180)/S(90)"))
+```
+
+At study entry, the COPD/CHF/Cirrhosis profile has the best 6-month prognosis (0.75), followed by the reference patient (0.65) and the 85-year-old patient (0.57). The metastatic cancer (0.38) and coma (0.29) profiles have the poorest prognosis. Among patients still alive after 3 months, all profiles have a high probability (0.84 to 0.93) of surviving 3 more months, although coma and metastatic cancer remain the lowest.
+
+
+
+
+
+# Random Survival Forest
+
+A random survival forest is fitted on the imputed training sample with
+`randomForestSRC` and compared with the Cox models on the test sample.
+
+```{r}
+library(randomForestSRC)
+
+rf_vars <- c(variable_groups$survival_vars, variable_groups$covariates)
+rf_train <- train_imp[, rf_vars]
+rf_formula <- Surv(d.time, death) ~ .
+```
+
+## Forest with Default Parameters
+
+```{r}
+#| cache: true
+rf_default <- rfsrc(rf_formula, data = rf_train, ntree = 500, seed = -123)
+rf_default
+```
+
+## Calibrated Forest
+
+The two main parameters are `mtry` (number of variables tried at each split) and
+`nodesize` (minimal size of a terminal node). They are chosen on a grid by the
+out-of-bag error (1 - C-index), which does not use the test sample.
+
+```{r}
+#| cache: true
+p <- length(variable_groups$covariates)
+grid <- expand.grid(mtry = unique(pmax(1, round(p * c(0.15, 0.3, 0.5)))),
+                    nodesize = c(5, 15, 30, 60))
+
+grid$oob_error <- sapply(seq_len(nrow(grid)), function(i) {
+  fit <- rfsrc(rf_formula, data = rf_train, ntree = 200, seed = -123,
+               mtry = grid$mtry[i], nodesize = grid$nodesize[i])
+  tail(na.omit(fit$err.rate), 1)
+})
+
+grid[order(grid$oob_error), ]
+best <- grid[which.min(grid$oob_error), ]
+best
+```
+
+```{r}
+#| cache: true
+rf_tuned <- rfsrc(rf_formula, data = rf_train, ntree = 500, seed = -123,
+                  mtry = best$mtry, nodesize = best$nodesize,
+                  importance = TRUE)
+rf_tuned
+```
+
+## Comparison on the Test Sample
+
+```{r}
+# Predicted survival of the forests, on the same time grid as the Cox models
+rf_surv_matrix <- function(rf, newdata, times) {
+  pred <- predict(rf, newdata = newdata[, variable_groups$covariates])
+  idx <- findInterval(times, pred$time.interest)
+  cbind(1, pred$survival)[, idx + 1]
+}
+
+S_cox <- lapply(models, surv_matrix, newdata = test_imp, times = times)
+
+S_all <- c(S_cox, list(RF_default = rf_surv_matrix(rf_default, test_imp, times),
+                       RF_tuned   = rf_surv_matrix(rf_tuned, test_imp, times)))
+
+sc_all <- Score(lapply(S_all, function(s) 1 - s),
+                formula = Surv(d.time, death) ~ 1, data = test_imp,
+                times = times, metrics = "brier", cens.model = "km")
+bs_all <- as.data.frame(sc_all$Brier$score)
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+ggplot(bs_all, aes(times, Brier, colour = model)) +
+  geom_line(linewidth = 0.8) +
+  labs(x = "Time (days)", y = "Brier score (test sample)", colour = "Model") +
+  theme_minimal()
+```
+
+```{r}
+ibs_all <- sapply(S_all, function(s) {
+  b <- sapply(seq_along(times), function(j)
+    brier_score(s[, j], test_imp$d.time, test_imp$death, times[j]))
+  tt <- c(0, times); bb <- c(0, b)
+  sum(diff(tt) * (head(bb, -1) + tail(bb, -1)) / 2) / max(tt)
+})
+
+knitr::kable(data.frame(Model = names(ibs_all), IBS = ibs_all),
+             digits = 4, row.names = FALSE,
+             col.names = c("Model", "Integrated Brier score"))
+```
+
+**Default versus calibrated forest.** The calibration over the grid of `mtry`and `nodesize` barely changes the out-of-bag error, which only varies between
+0.3295 and 0.3329. The selected forest (`mtry` = 8, `nodesize` = 5) has grown deeper trees (about 1,126 terminal nodes on average, against 442 for the default
+forest), but its out-of-bag error is almost identical (0.3277 against 0.3279). On the test sample, the two forests are indistinguishable: their integrated
+Brier scores are 0.1755 and 0.1753, and their Brier curves overlap over the whole follow-up. Calibration therefore brings no real gain here; the default
+parameters are already adequate, probably because the forest averages 500 trees and is little sensitive to these two parameters. The small advantage of the
+default forest is within what can be expected from random variation and should not be interpreted as superiority.
+
+**Forests versus Cox models.** Both forests have a lower integrated Brier score than the three Cox models (0.1753 and 0.1755, against 0.1787 for the stratified
+model, 0.1798 for the nonlinear one and 0.1812 for the linear one). The difference is mostly visible between about 100 and 1,000 days, and is small
+compared with the gap separating all models from the null model.
+
+## Variable Importance
+
+```{r}
+#| fig-height: 7
+imp <- sort(rf_tuned$importance, decreasing = TRUE)
+par(mar = c(4, 8, 2, 1))
+barplot(rev(head(imp, 15)), horiz = TRUE, las = 1,
+        xlab = "Permutation importance")
+```
+
+
+
+```{r}
+
+importance <- rf_tuned$importance
+
+importance_df <- data.frame(
+  Variable = names(importance),
+  VIMP = as.numeric(importance)
+) |>
+  dplyr::arrange(dplyr::desc(VIMP)) |>
+  dplyr::mutate(
+    Relative_importance = 100 * pmax(VIMP, 0) /
+      sum(pmax(VIMP, 0))
+  )
+
+importance_df |>
+  dplyr::slice_head(n = 10) |>
+  dplyr::mutate(
+    VIMP = round(VIMP, 4),
+    Relative_importance = round(Relative_importance, 2)
+  ) |>
+  knitr::kable(
+    col.names = c(
+      "Variable",
+      "Permutation VIMP",
+      "Relative importance (%)"
+    ),
+    caption = "Top 10 predictors in the tuned RSF."
+  )
+
+```
+
+## Model Selection and Personal Preference
+
+Although the Random Survival Forest achieves a slightly
+lower IBS (0.1753 vs. 0.1787), I personally favour the
+stratified Cox model for its interpretability through
+hazard ratios. It offers a reasonable compromise between
+predictive performance and clinical interpretability.
+However, hazard ratios should be interpreted with caution
+due to the remaining proportional hazards violations.
+
+
+# Saving the Results
+
+## Saving the Fitted Models
+```{r}
+saveRDS(
+  list(Linear = cox1,Nonlinear = cox2,Stratified = cox3,
+    RF_default = rf_default,RF_tuned = rf_tuned),"data/fitted_models.rds"
+)
+```
+
+## Saving the Evaluation Results
+```{r}
+saveRDS(
+  list(train_imp = train_imp,test_imp = test_imp,times = times,
+       S_all = S_all,  ibs_all = ibs_all),"data/evaluation_results.rds"
+)
+```

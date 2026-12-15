@@ -1,0 +1,383 @@
+---
+title: "Part II: Exploratory Data Analysis"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-10-27"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+format: html
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+---
+
+# Loading the Prepared Dataset
+
+Missing values in categorical variables are shown as a separate `unknown`
+group. White is used as the reference category for `race`, and "no cancer"
+for `ca`.
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(forcats)
+
+df_surv <- readRDS("data/df_surv.rds")
+variable_groups <- readRDS("data/variable_groups.rds")
+survival_vars <- variable_groups$survival_vars
+num_covariates <- variable_groups$num_covariates
+cat_covariates <- variable_groups$cat_covariates
+covariates <- variable_groups$covariates
+
+df_surv <- df_surv |>
+  mutate(across(all_of(cat_covariates),
+                ~ fct_na_value_to_level(.x, "unknown"))) |>
+  droplevels() |>
+  mutate(race = relevel(race, ref = "white"),
+         ca   = relevel(ca, ref = "no"))
+
+df_surv <- df_surv |>
+  mutate(income = fct_relabel(income, ~ gsub("$", "", .x, fixed = TRUE)))
+```
+
+# Descriptive Analysis
+
+## Numerical Covariates
+
+```{r}
+#| fig-width: 10
+#| fig-height: 12
+summary(df_surv[num_covariates])
+
+df_surv |>
+  select(all_of(num_covariates)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(x = value)) +
+  geom_histogram(bins = 30, fill = "#25466A", na.rm = TRUE) +
+  facet_wrap(~ name, scales = "free", ncol = 4) +
+  labs(x = NULL, y = "Frequency") + theme_minimal()
+```
+
+```{r}
+#| echo: false
+selected_num <- c(
+  "age", "num.co", "scoma",
+  "meanbp", "crea", "bili"
+)
+
+p_hist <- df_surv |>
+  select(all_of(selected_num)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(x = value)) +
+  geom_histogram(
+    bins = 30,
+    fill = "#25466A",
+    na.rm = TRUE
+  ) +
+  facet_wrap(~ name, scales = "free", ncol = 3) +
+  labs(x = NULL, y = "Frequency") +
+  theme_minimal(base_size = 12)
+
+p_hist
+```
+
+## Numerical Covariates by Event Status
+
+```{r}
+#| fig-width: 10
+#| fig-height: 12
+df_surv |>
+  select(death, all_of(num_covariates)) |>
+  pivot_longer(-death) |>
+  ggplot(aes(x = factor(death), y = value)) +
+  geom_boxplot(na.rm = TRUE) +
+  facet_wrap(~ name, scales = "free_y", ncol = 4) +
+  labs(x = "death (0 = censored, 1 = died)", y = NULL) + theme_minimal()
+```
+
+
+## Categorical Covariates
+
+```{r}
+#| fig-width: 10
+#| fig-height: 9
+lapply(df_surv[cat_covariates], table)
+
+df_surv |>
+  select(all_of(cat_covariates)) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(x = value)) +
+  geom_bar(fill = "#25466A") +
+  facet_wrap(~ name, scales = "free", ncol = 2) +
+  coord_flip() + labs(x = NULL, y = "Frequency") + theme_minimal()
+```
+
+# Correlation and Dependence Analysis
+
+## Dummy Encoding
+
+Categorical covariates are transformed into numerical indicators. For a factor
+with K levels, K - 1 indicators are created, with one reference level. The
+analysis dataset itself is not modified by this step.
+
+```{r}
+library(caret)
+df_cov <- df_surv[covariates]
+dummy <- dummyVars(~ ., data = df_cov, fullRank = TRUE)
+df_numeric <- predict(dummy, newdata = df_cov, na.action = na.pass)
+dim(df_numeric)
+```
+
+## Correlation Matrix
+
+Pearson correlations are calculated using pairwise complete observations.
+
+```{r}
+#| fig-width: 9
+#| fig-height: 9
+#| fig-align: center
+
+library(corrplot)
+
+cor_matrix <- cor(df_numeric, use = "pairwise.complete.obs")
+
+corrplot(cor_matrix,method = "color",type = "lower",
+         tl.col = "black",tl.cex = 1,cl.cex = 1.2,tl.srt = 45)
+```
+
+
+
+Most correlations between covariates are weak. The clearest association between
+physiological variables is between `bun` and `crea`, both markers of kidney
+function. The coma disease class is associated with a higher coma score
+(`scoma`), and the COPD/CHF/Cirrhosis class with more comorbidities (`num.co`).
+The cancer disease class is strongly related to the cancer status variable
+(`ca`), so multicollinearity should be checked in the Cox model. These
+correlations are exploratory and do not establish causality or justify
+automatic variable exclusion.
+
+# Estimated Survival Functions (Kaplan–Meier)
+
+The survival function $\bar{F}$ = P(T > t) is estimated with the Kaplan–Meier method
+for each group of the categorical variables.
+
+::: {.callout-tip collapse="true" title="The Kaplan–Meier estimator (general case)"}
+Consider a lifetime variable $T$ with survival function $\bar{F}$, and a censoring time $C$, independent of $T$. Assume that we
+observe $n$ i.i.d. copies of
+$\left(T^C = \min(T, C),\ \delta = \mathbf{1}\{T \le C\}\right)$:
+
+$$
+\{(t^C_1, \delta_1), (t^C_2, \delta_2), \ldots, (t^C_n, \delta_n)\},
+\qquad t^C_1 \le t^C_2 \le \cdots \le t^C_n .
+$$
+
+Let $\tau_1 < \tau_2 < \cdots < \tau_D$ be the distinct event times and, for
+each $k = 1, \ldots, D$, let $n_k$ be the number of observed events at time
+$\tau_k$ and $r_k$ the number of individuals at risk at time $\tau_k$.
+
+The Kaplan–Meier estimator of $\bar{F}$ is given by
+
+$$
+\widehat{\bar{F}}(t) =
+\begin{cases}
+\displaystyle\prod_{k:\,\tau_k \le t}\left(1 - \frac{n_k}{r_k}\right)
+  & \text{for } t \ge \tau_1, \\[2ex]
+1 & \text{for } t < \tau_1 .
+\end{cases}
+$$
+:::
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| results: asis
+#| fig-width: 9
+#| fig-height: 7
+library(survival)
+library(survminer)
+
+for (v in cat_covariates) {
+  cat("\n\n## ", v, "\n\n", sep = "")
+  dat <- df_surv[c(survival_vars, v)]
+  f <- reformulate(v, response = "Surv(d.time, death)")
+  fit <- survfit(f, data = dat)
+  fit$call$formula <- f
+  print(ggsurvplot(fit, data = dat, risk.table = TRUE,
+                   title = paste("Survival by", v),
+                   xlab = "Time (days)", ylab = "Survival probability",
+                   ggtheme = theme_minimal()))
+  cat("\n\n")
+}
+```
+
+The Kaplan–Meier estimator is a step function. Since there are
+many distinct event times, the steps are very small and the curves look almost
+smooth; they remain visible in small groups. All curves drop sharply during the
+first months, indicating a high early mortality.
+
+- **Disease class:** this variable shows marked differences. Coma has a very
+  steep early drop, COPD/CHF/Cirrhosis has the best early survival, and Cancer
+  has the lowest long-term survival.
+- **Cancer status:** patients without cancer survive better. Metastatic cancer
+  has the lowest long-term survival, although its curve is above the
+  non-metastatic one during the first months.
+- **Dementia:** patients with dementia have clearly lower survival.
+- **Sex and diabetes:** the curves are close. Females do slightly better in the
+  long term, while the diabetes curves cross.
+- **Race:** Hispanic patients have the highest curve. The Asian, other and
+  unknown groups are small, so their curves should be read with caution.
+- **Income:** patients with unknown income have lower survival than the other
+  groups, which suggests that missingness may not be completely random.
+
+Several curves cross (disease class, cancer status, diabetes), which suggests
+that the proportional hazards assumption may not hold. This will be checked in
+the Cox model.
+
+```{r}
+#| echo: false
+#| fig-width: 12
+#| fig-height: 6
+#| fig-align: center
+
+library(survival)
+library(survminer)
+
+selected_cat <- c("ca", "dzclass")
+
+plots <- lapply(selected_cat, function(v) {
+
+  dat <- df_surv[c(survival_vars, v)]
+  f <- reformulate(v, response = "Surv(d.time, death)")
+  fit <- survfit(f, data = dat)
+  fit$call$formula <- f
+
+  p <- ggsurvplot(
+    fit,
+    data = dat,
+    risk.table = FALSE,
+    risk.table.height = 0.25,
+    risk.table.fontsize = 3,
+    risk.table.title = "Number at risk",
+    risk.table.y.text.col = TRUE,
+    risk.table.y.text = TRUE,
+    break.time.by = 500,
+    conf.int = FALSE,
+    censor = FALSE,
+    title = if (v == "ca") "Cancer status" else "Disease class",
+    legend.title = "",
+    legend.labs = levels(dat[[v]]),
+    legend = "bottom",
+    xlab = "Time (days)",
+    ylab = "Survival probability",
+    ggtheme = theme_minimal(base_size = 12),
+    tables.theme = theme_cleantable()
+  )
+
+  p$plot <- p$plot +
+    guides(colour = guide_legend(nrow = 2, byrow = TRUE)) +
+    theme(
+      legend.text = element_text(size = 10),
+      plot.title = element_text(hjust = 0.5, face = "bold"),
+      legend.position = "bottom"
+    )
+
+  p$table <- p$table +
+    theme(
+      plot.title = element_text(size = 10)
+    )
+
+  p
+})
+
+arrange_ggsurvplots(
+  plots,
+  ncol = 2,
+  nrow = 1,
+  risk.table.height = 0.25
+)
+```
+
+# Log-rank Tests
+
+::: {.callout-tip collapse="true" title="The k-sample log-rank test"}
+Suppose that there are $L$ subgroups for which we want to test whether
+$\bar{F}_1 = \cdots = \bar{F}_L$. For each subgroup $l$, define
+
+$$
+E_{l,k} = n_k \frac{r_{l,k}}{r_k}
+\qquad \text{and} \qquad
+\hat{\Sigma} = \left(\sum_{k} V_k^{l_1,l_2}\right)_{(l_1,l_2)=1,\ldots,L-1},
+$$
+
+$$
+V_k^{l_1,l_2} = n_k \frac{r_{l_1,k}}{r_k}
+\left(\mathbf{1}\{l_1 = l_2\} - \frac{r_{l_2,k}}{r_k}\right)
+\frac{r_k - n_k}{r_k - 1}.
+$$
+
+Under the assumption $H_0: \bar{F}_1 = \cdots = \bar{F}_L$, when
+$n_1, \ldots, n_L$ tend to infinity,
+
+$$
+\begin{pmatrix}
+\sum_{k=1}^{D} (n_{1,k} - E_{1,k}) \\
+\vdots \\
+\sum_{k=1}^{D} (n_{L-1,k} - E_{L-1,k})
+\end{pmatrix}^{\top}
+\hat{\Sigma}^{-1}
+\begin{pmatrix}
+\sum_{k=1}^{D} (n_{1,k} - E_{1,k}) \\
+\vdots \\
+\sum_{k=1}^{D} (n_{L-1,k} - E_{L-1,k})
+\end{pmatrix}
+\xrightarrow{\ \mathcal{L}\ } \chi^2(L-1).
+$$
+:::
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+logrank_results <- bind_rows(lapply(cat_covariates, function(v) {
+  dat <- df_surv[c(survival_vars, v)]
+  fit <- survdiff(reformulate(v, response = "Surv(d.time, death)"), data = dat)
+  tibble(Variable = v, N = sum(fit$n), Groups = length(fit$n),
+         Chi_square = fit$chisq,
+         P_value = pchisq(fit$chisq, length(fit$n) - 1, lower.tail = FALSE))
+}))
+
+logrank_results |>
+  mutate(Decision = ifelse(P_value < 0.05, "Reject H0", "Do not reject H0"),
+         Chi_square = round(Chi_square, 1),
+         P_value = format.pval(P_value, digits = 3, eps = 1e-16)) |>
+  knitr::kable()
+
+```
+
+$H_0$ is rejected at the 5% level when the log-rank statistic exceeds the 0.95
+quantile of the $\chi^2$ distribution with $L-1$ degrees of freedom, where $L$
+is the number of groups. Here, the null hypothesis of equal survival functions
+is rejected for all categorical variables except diabetes.
+
+- **Disease class and cancer status** show by far the largest differences,
+  consistent with the clearly separated Kaplan–Meier curves. They are expected
+  to be important predictors.
+- **Dementia, income, race and sex** are also significant, but with much
+  smaller test statistics. The difference for income seems mainly driven by the
+  unknown group, and some race groups are very small.
+- **Diabetes** shows no significant difference (p = 0.91). Its curves cross, a
+  case where the log-rank test has low power, so this does not prove that
+  diabetes has no effect.
+
+These tests are univariate. A multivariable Cox model is needed to assess each
+effect after adjusting for the other covariates.

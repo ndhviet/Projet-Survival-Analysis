@@ -1,0 +1,81 @@
+---
+title: "Part V: Conclusion"
+author: "NGUYEN Duc Hoang Viet"
+date: "2026-12-12"
+date-format: "DD/MM/YYYY"
+lang: en
+language:
+  title-block-author-single: "Author"
+  title-block-author-plural: "Authors"
+  title-block-published: "Published"
+
+format: html
+engine: knitr
+number-sections: true
+code-fold: false
+execute:
+  enabled: true
+  echo: true
+  warning: false
+  message: false
+---
+
+
+
+# Part 5: Conclusion
+
+This project investigated survival outcomes and prognostic
+factors in the SUPPORT2 dataset using Cox regression and
+Random Survival Forests.
+
+The results highlight the importance of cancer status,
+coma score, disease class, and functional dependency
+in predicting patient survival.
+
+Although the Random Survival Forest achieves slightly
+better predictive performance, I personally favour
+the stratified Cox model because of its greater
+interpretability through hazard ratios, despite the
+remaining proportional hazards violations.
+
+The additional risk stratification analysis demonstrates
+the ability of the model to identify patient groups
+with distinct prognoses.
+
+Future work could explore time-varying coefficients,
+better account for imputation uncertainty, and assess
+model generalisability through external validation.
+
+
+
+# References {.unnumbered}
+
+1. E. Boizard, G. Chardon, and F. Pascal.
+   *An Explainable Decision Tree Gradient Boosting
+   Method Based on the Frank–Wolfe Algorithm*.
+   Available at: [HAL](https://hal.science/hal-04366782v1/document).
+
+2. E. Scornet and G. Hooker.
+   *Theory of Random Forests: A Review*.
+   Available at: [HAL](https://hal.science/hal-05006431v1/document).
+
+3. D. R. Cox (1972).
+   *Regression Models and Life-Tables (with Discussion)*.
+   Journal of the Royal Statistical Society: Series B,
+   34(2), pp. 187–220.
+
+4. F. E. Harrell, K. L. Lee, and D. B. Mark (1996).
+   *Multivariable Prognostic Models: Issues in Developing
+   Models, Evaluating Assumptions and Adequacy, and Measuring
+   and Reducing Errors*.
+   Statistics in Medicine, 15(4), pp. 361–387.
+
+5. J. D. Kalbfleisch and R. L. Prentice (2011).
+   *The Statistical Analysis of Failure Time Data*.
+   Vol. 360, John Wiley & Sons.
+
+6. PySurvival.
+   *Brier Score and Integrated Brier Score*.
+   Online documentation.
+   Available at: [PySurvival Documentation](https://square.github.io/pysurvival/metrics/brier_score.html).
+
