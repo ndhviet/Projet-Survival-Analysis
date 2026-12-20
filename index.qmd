@@ -207,7 +207,7 @@ outcomes in critically ill patients?**
     <i class="bi bi-chevron-right card-arrow"></i>
   </a>
 
-  <a href="rapport/Rapport.pdf"
+  <a href="report/Report.pdf"
      target="_blank"
      rel="noopener noreferrer"
      class="project-card report-card">
@@ -244,27 +244,27 @@ of survival and longitudinal data analysis methods using R.
     </div>
 
     <div>
-      <h3>Explorer le réseau Vélib'</h3>
+      <h3>Explorer the dashboard </h3>
       <p>
-        Découvrez les données et les visualisations
-        à travers le dashboard interactif du projet.
+        Discover the data and visualizations through the project's
+        interactive dashboard.
       </p>
     </div>
 
   </div>
   
-  <a href="rapport/dashboard_velib.html"
+  <a href="report/dashboard_sa.html"
      target="_blank"
      rel="noopener noreferrer"
      class="dashboard-preview">
 
-    <img src="rapport/darshboard_velib.png"
+    <img src="report/darshboard_sa.png"
          alt="Aperçu du dashboard interactif Vélib'"
          loading="lazy">
 
   </a>
 
-  <a href="rapport/dashboard_velib.html"
+  <a href="report/dashboard_sa.html"
      target="_blank"
      rel="noopener noreferrer"
      class="hero-btn hero-btn-primary">
