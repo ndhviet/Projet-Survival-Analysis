@@ -253,7 +253,7 @@ of survival and longitudinal data analysis methods using R.
 
   </div>
   
-  <a href="report/dashboard_sa.html"
+  <a href="report/darshboard_sa.html"
      target="_blank"
      rel="noopener noreferrer"
      class="dashboard-preview">
@@ -264,7 +264,7 @@ of survival and longitudinal data analysis methods using R.
 
   </a>
 
-  <a href="report/dashboard_sa.html"
+  <a href="report/darshboard_sa.html"
      target="_blank"
      rel="noopener noreferrer"
      class="hero-btn hero-btn-primary">
