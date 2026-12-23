@@ -51,7 +51,7 @@ title-block-style: default
         Explore the project
       </a>
 
-      <a href="rapport/Rapport.pdf"
+      <a href="report/Report.pdf"
          target="_blank"
          rel="noopener noreferrer"
          class="hero-btn hero-btn-outline">
